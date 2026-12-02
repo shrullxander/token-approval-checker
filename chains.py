@@ -1,0 +1,162 @@
+"""Chain configuration for token-approval-checker.
+
+Public, no-key RPC endpoints verified 2026-12-02. Free public nodes are
+rate-limited and restrict eth_getLogs ranges, so each chain lists:
+  - "rpcs": endpoints used for eth_call / eth_blockNumber.
+  - "logs_rpcs": endpoints that accept address-less eth_getLogs queries
+    (topic-filtered Approval scans). "logs_chunk" is a safe starting
+    block range; the scanner adapts it down automatically on range errors.
+  - "tokens": widely used ERC-20 contracts, checked for older approvals
+    to known spenders that may fall outside the scanned block window.
+    Every address below was verified on-chain (symbol() call) 2026-12-02.
+  - "spenders": well-known protocol contracts (name -> address), all
+    verified to hold code on-chain 2026-12-02.
+"""
+
+# Uniswap V3 SwapRouter, same address on Ethereum / BSC / Arbitrum / Polygon
+# (docs.eco.com Uniswap V3 deployments; ethereum.org tutorial).
+V3_SWAP_ROUTER = "0xE592427A0AEce92De3Edee1F18E0157C05861564"
+# Uniswap SwapRouter02, same address on all four chains.
+SWAP_ROUTER_02 = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
+PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+SEAPORT = "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
+ONE_INCH_V5 = "0x1111111254EEB25477B68fb85Ed929f73A960582"
+
+CHAINS = {
+    "ethereum": {
+        "name": "Ethereum",
+        "chain_id": 1,
+        "explorer": "https://etherscan.io",
+        "block_time_s": 12,
+        "rpcs": [
+            "https://ethereum.publicnode.com",
+            "https://eth.drpc.org",
+        ],
+        "logs_rpcs": ["https://eth.drpc.org"],
+        "logs_chunk": 100,
+        "tokens": [
+            ("USDT", "0xdAC17F958D2ee523a2206206994597C13D831ec7"),
+            ("USDC", "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"),
+            ("DAI", "0x6B175474E89094C44Da98b954EedeAC495271d0F"),
+            ("WETH", "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2"),
+            ("WBTC", "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599"),
+            ("UNI", "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984"),
+            ("LINK", "0x514910771AF9Ca656af840dff83E8264EcF986CA"),
+            ("AAVE", "0x7Fc66500c84A76Ad7e9c93437bFc5Ac33E2DDaE9"),
+            ("MKR", "0x9f8F72aA9304c8B593d555F12eF6589cC3A579A2"),
+            ("LDO", "0x5A98FcBEA516Cf06857215779Fd812CA3beF1B32"),
+            ("SHIB", "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE"),
+            ("PEPE", "0x6982508145454Ce325dDbE47a25d4ec3d2311933"),
+            ("stETH", "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84"),
+            ("SNX", "0xC011a73ee8576Fb46F5E1c5751cA3B9Fe0af2a6F"),
+        ],
+        "spenders": {
+            "Uniswap V2 Router": "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+            "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
+            "Uniswap SwapRouter02": SWAP_ROUTER_02,
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+        },
+    },
+    "bsc": {
+        "name": "BNB Smart Chain",
+        "chain_id": 56,
+        "explorer": "https://bscscan.com",
+        "block_time_s": 3,
+        "rpcs": [
+            "https://bsc-dataseed.binance.org",
+            "https://bsc.drpc.org",
+        ],
+        "logs_rpcs": ["https://bsc.drpc.org"],
+        "logs_chunk": 100,
+        "tokens": [
+            ("USDT", "0x55d398326f99059fF775485246999027B3197955"),
+            ("USDC", "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"),
+            ("WBNB", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"),
+            ("CAKE", "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"),
+            ("ETH", "0x2170Ed0880ac9A755fd29B2688956BD959F933F8"),
+            ("BTCB", "0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c"),
+            ("ADA", "0x3EE2200Efb3400fAbB9AacF31297cBdD1d435D47"),
+        ],
+        "spenders": {
+            "PancakeSwap V2 Router": "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
+        },
+    },
+    "arbitrum": {
+        "name": "Arbitrum One",
+        "chain_id": 42161,
+        "explorer": "https://arbiscan.io",
+        "block_time_s": 1,
+        "rpcs": [
+            "https://arb1.arbitrum.io/rpc",
+            "https://arbitrum.publicnode.com",
+        ],
+        "logs_rpcs": ["https://arb1.arbitrum.io/rpc"],
+        "logs_chunk": 1000,
+        "tokens": [
+            ("USDC", "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"),
+            ("USDT", "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9"),
+            ("WETH", "0x82af49447d8a07e3bd95bd0d56f35241523fbab1"),
+            ("ARB", "0x912CE59144191C1204E64559FE8253a0e49E6548"),
+            ("WBTC", "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f"),
+            ("DAI", "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1"),
+            ("LINK", "0xf97f4df75117a78c1a5a0dbb814af92458539fb4"),
+            ("UNI", "0xfa7f8980b0f1e64a2062791cc3b0871572f1f7f0"),
+            ("GMX", "0xcef8a7008310a15b1b1489d88b0e6fe51329b05a"),
+            ("MAGIC", "0x2c852d3334188be136bfc540ef2bb8c37b590bad"),
+        ],
+        "spenders": {
+            "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
+            "Uniswap SwapRouter02": SWAP_ROUTER_02,
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+        },
+    },
+    "polygon": {
+        "name": "Polygon",
+        "chain_id": 137,
+        "explorer": "https://polygonscan.com",
+        "block_time_s": 2,
+        "rpcs": [
+            "https://polygon.publicnode.com",
+            "https://polygon.drpc.org",
+        ],
+        "logs_rpcs": ["https://polygon.drpc.org"],
+        "logs_chunk": 100,
+        "tokens": [
+            ("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
+            ("USDT", "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"),
+            ("WETH", "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619"),
+            ("WMATIC", "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270"),
+            ("DAI", "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063"),
+            ("WBTC", "0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6"),
+            ("LINK", "0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39"),
+            ("UNI", "0xb33EaAd8d922B1083446DC23f610c2567fB5180f"),
+            ("AAVE", "0xd6df932a45c0f255f85145f286ea0b292b21c90b"),
+            ("QUICK", "0xb5c064f955d8e7f38fe0460c556a72987494ee17"),
+        ],
+        "spenders": {
+            "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
+            "Uniswap SwapRouter02": SWAP_ROUTER_02,
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+            "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+        },
+    },
+}
+
+# keccak256("Approval(address,address,uint256)")
+APPROVAL_TOPIC0 = (
+    "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"
+)
+MAX_UINT256 = 2**256 - 1

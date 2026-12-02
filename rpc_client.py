@@ -1,0 +1,83 @@
+"""Minimal JSON-RPC client with endpoint rotation and retries.
+
+No API keys. Free public RPCs rate-limit and fail intermittently, so every
+call tries each configured endpoint in turn with exponential backoff.
+"""
+
+import re
+import time
+
+import requests
+
+# Matches messages like "ranges over 100 blocks are not supported".
+RANGE_LIMIT_RE = re.compile(r"ranges? over (\d+) blocks?", re.IGNORECASE)
+
+
+class RpcError(Exception):
+    """An RPC call failed on every configured endpoint."""
+
+    def __init__(self, message, range_limit=None):
+        super().__init__(message)
+        self.range_limit = range_limit
+
+
+class RpcClient:
+    def __init__(self, urls, timeout=25, max_retries=3):
+        self.urls = list(urls)
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self._next = 0  # round-robin start index
+
+    def _post(self, url, payload):
+        resp = requests.post(url, json=payload, timeout=self.timeout)
+        resp.raise_for_status()
+        data = resp.json()
+        if "error" in data:
+            err = data["error"]
+            msg = err.get("message", str(err))
+            limit = None
+            m = RANGE_LIMIT_RE.search(msg)
+            if m:
+                limit = int(m.group(1))
+            raise RpcError(msg, range_limit=limit)
+        return data.get("result")
+
+    def call(self, method, params, request_id=1):
+        """Call an RPC method, rotating endpoints and retrying on failure."""
+        last_exc = None
+        attempts = self.max_retries * len(self.urls)
+        for attempt in range(attempts):
+            url = self.urls[(self._next + attempt) % len(self.urls)]
+            try:
+                return self._post(
+                    url,
+                    {"jsonrpc": "2.0", "id": request_id,
+                     "method": method, "params": params},
+                )
+            except RpcError as exc:
+                # A range-limit error is a property of the endpoint, not a
+                # transient failure: surface it immediately so the caller
+                # can shrink its block range instead of retrying in vain.
+                if exc.range_limit is not None:
+                    raise
+                last_exc = exc
+            except Exception as exc:  # network error, bad JSON, HTTP 5xx
+                last_exc = RpcError(str(exc))
+            time.sleep(min(2 ** attempt, 8))
+        raise RpcError(f"{method} failed on all endpoints: {last_exc}")
+
+    def block_number(self):
+        return int(self.call("eth_blockNumber", []), 16)
+
+    def eth_call(self, to, data, block="latest"):
+        return self.call("eth_call", [{"to": to, "data": data}, block])
+
+    def get_logs(self, from_block, to_block, topics):
+        return self.call(
+            "eth_getLogs",
+            [{
+                "fromBlock": hex(from_block),
+                "toBlock": hex(to_block),
+                "topics": topics,
+            }],
+        )
