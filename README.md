@@ -25,8 +25,8 @@ python checker.py --address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 # BSC, larger window
 python checker.py --address <addr> --chain bsc --blocks 50000
 
-# Arbitrum / Polygon, save full results as JSON
-python checker.py --address <addr> --chain arbitrum --json out.json
+# Arbitrum / Polygon / Base, save full results as JSON
+python checker.py --address <addr> --chain base --json out.json
 
 # Use your own node (no key needed for public ones either)
 python checker.py --address <addr> --rpc https://my-node.example
@@ -37,7 +37,7 @@ Options:
 | Flag | Description |
 | --- | --- |
 | `--address` | Wallet address to inspect (required) |
-| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon` |
+| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon`, `base` |
 | `--blocks` | Recent blocks to scan for Approval events (default `10000`) |
 | `--chunk` | `eth_getLogs` block range per request (default: chain default; shrinks automatically on range errors) |
 | `--rpc` | Custom RPC endpoint, tried first for all calls |
@@ -48,26 +48,37 @@ Options:
 
 ## How it works
 
-1. **Event scan** — fetches `Approval` events where the wallet is the
-   owner, over the recent block window, via `eth_getLogs` with a topic
-   filter. Free public nodes cap the range per request (often 100
-   blocks), so the scanner chunks the window and shrinks the chunk
-   automatically when a node complains.
+1. **Event scan** — fetches `Approval` and `ApprovalForAll` events
+   where the wallet is the owner, over the recent block window, via
+   `eth_getLogs` with a topic filter. Free public nodes cap the range
+   per request (often 100 blocks), so the scanner chunks the window
+   and shrinks the chunk automatically when a node complains.
+   `Approval` covers ERC-20 allowances and ERC-721 single-token
+   approvals (the two share one event signature, but ERC-721 indexes
+   the tokenId as a third topic while ERC-20 puts the amount in the
+   log data — the scanner tells them apart). `ApprovalForAll` covers
+   ERC-721 operator approvals.
 2. **Curated check** — calls `allowance()` for widely used tokens
    against well-known protocol contracts (Uniswap, 1inch, OpenSea,
    Aave, PancakeSwap, …). This catches older approvals that predate
-   the scanned window.
+   the scanned window. It covers ERC-20 only; older NFT approvals
+   are not in the curated list.
 3. **Current state** — for every (token, spender) pair found, it reads
    the *current* allowance with `eth_call`, plus the token's symbol
-   and decimals, and flags the risk.
+   and decimals, and flags the risk. Pairs whose `allowance()` call
+   returns nothing are probed as ERC-721 instead: `getApproved()`
+   for each tokenId seen (single-token approvals) and
+   `isApprovedForAll()` for operator approvals. An approval that was
+   revoked or reassigned since the scanned event is reported by its
+   current state, not by the stale event.
 
 ## Risk model
 
 | Risk | Meaning |
 | --- | --- |
-| HIGH | Unlimited (`2^256 - 1`) allowance to an **unknown** spender — that contract can move all of that token from the wallet |
-| MEDIUM | Unlimited allowance to a known protocol, or any allowance to an unknown spender |
-| LOW | Limited allowance to a known protocol |
+| HIGH | Unlimited (`2^256 - 1`) ERC-20 allowance to an **unknown** spender, or an NFT **operator** approval to an unknown contract — that contract can move all of that token / every NFT in that collection from the wallet |
+| MEDIUM | Unlimited allowance to a known protocol, any allowance to an unknown spender, an NFT operator approval to a known protocol, or a single-NFT approval to an unknown spender |
+| LOW | Limited allowance to a known protocol, or a single-NFT approval to a known protocol |
 
 ## How to revoke
 
@@ -84,9 +95,14 @@ reports; it never revokes.
   (`--blocks`, default 10,000). Older approvals are only found if they
   involve a curated token and a known spender. Increase `--blocks` or
   point `--rpc` at your own node (Alchemy/Infura/…) for deeper history.
-- ERC-721 (NFT) `Approval` events share the same event signature, so
-  an NFT approval may appear as an "unreadable" row. This tool covers
-  ERC-20 allowances; NFT `ApprovalForAll` is not scanned.
+- ERC-721 (NFT) approvals are covered: single-token `Approval` events
+  are decoded with their tokenId (shown as `NFT #<id>`, live state via
+  `getApproved()`), and `ApprovalForAll` operator approvals are scanned
+  and shown as `ALL NFTs` (live state via `isApprovedForAll()`). An
+  operator approval is graded like an unlimited allowance — it can move
+  every NFT of that collection. The curated check is ERC-20 only, so an
+  NFT approval older than the scanned window is missed unless the
+  collection was approved again recently.
 - Non-standard tokens (e.g. a `symbol()` that returns `bytes32`) are
   shown with the curated label or as `UNKNOWN`.
 - Public RPCs are rate-limited; if a run fails, retry — the client
@@ -97,6 +113,9 @@ reports; it never revokes.
 - No private keys, seed phrases, or signatures — ever. If any tool
   claiming to "check approvals" asks for them, it is a scam.
 - The tool makes only read-only JSON-RPC calls (`eth_blockNumber`,
-  `eth_getLogs`, `eth_call`, `eth_getCode`) to public endpoints.
+  `eth_getLogs`, `eth_call`) to public endpoints.
 - Contract addresses in `chains.py` (tokens, known spenders, RPC
-  endpoints) were verified on-chain on 2026-12-02.
+  endpoints) were verified on-chain on 2026-12-02 (Base: 2026-12-03 —
+  USDC, WETH, DAI, cbETH by `symbol()`; all spenders by deployed code;
+  AERO, USDbC and a presumed WBTC address did not verify and are not
+  listed).

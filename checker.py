@@ -6,8 +6,12 @@ key, seed phrase, wallet connection, or signature, and it never performs
 a revoke — it only reports what is approved and how to revoke it.
 
 Two discovery methods:
-  1. Event scan — Approval events emitted by the wallet within a recent
-     block window (default 10,000 blocks), found via eth_getLogs.
+  1. Event scan — Approval and ApprovalForAll events emitted by the
+     wallet within a recent block window (default 10,000 blocks), found
+     via eth_getLogs. Approval covers ERC-20 allowances and ERC-721
+     single-token approvals (tokenId shown); ApprovalForAll covers
+     ERC-721 operator approvals (an operator can move every NFT of a
+     collection, so these are treated as unlimited).
   2. Curated check — current allowances of widely used tokens against
      well-known protocol contracts, catching older approvals that fall
      outside the scanned window.
@@ -26,10 +30,13 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from chains import APPROVAL_TOPIC0, CHAINS, MAX_UINT256
+from chains import (APPROVAL_FOR_ALL_TOPIC0, APPROVAL_TOPIC0, CHAINS,
+                    MAX_UINT256)
 from rpc_client import RpcClient, RpcError
 
 ALLOWANCE_SELECTOR = "0xdd62ed3e"   # allowance(address,address)
+GET_APPROVED_SELECTOR = "0x081812fc"  # getApproved(uint256) — ERC-721
+IS_APPROVED_FOR_ALL_SELECTOR = "0xe985e9c5"  # isApprovedForAll(address,address)
 SYMBOL_SELECTOR = "0x95d89b41"      # symbol()
 DECIMALS_SELECTOR = "0x313ce567"    # decimals()
 ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
@@ -116,22 +123,69 @@ def risk_for(allowance, spender_known):
     return "MEDIUM", "allowance to an unknown spender"
 
 
+def risk_for_nft(kind, spender_known):
+    """(risk, reason) for a live ERC-721 approval.
+
+    A single-token approval only puts one NFT at risk; an operator
+    approval puts the whole collection at risk, so it is graded like
+    an unlimited ERC-20 allowance.
+    """
+    if kind == "erc721_operator":
+        if spender_known:
+            return ("MEDIUM",
+                    "operator approval to a known protocol — can move "
+                    "all NFTs in this collection")
+        return ("HIGH",
+                "operator can move ALL NFTs in this collection")
+    if spender_known:
+        return "LOW", "approval for one NFT to a known protocol"
+    return "MEDIUM", "approval for one NFT to an unknown spender"
+
+
+def decode_address_word(data):
+    """Decode a 32-byte ABI word holding an address, or None."""
+    if not data or data == "0x":
+        return None
+    try:
+        raw = bytes.fromhex(data[2:])
+    except ValueError:
+        return None
+    if len(raw) != 32:
+        return None
+    if raw[:12] != b"\x00" * 12:
+        return None
+    return "0x" + raw[12:].hex()
+
+
 def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
-    """Scan Approval events for `owner`; returns {(token, spender): block}.
+    """Scan Approval + ApprovalForAll events for `owner`.
+
+    Returns (pairs, token_ids, operators):
+      pairs:     {(token, spender): latest block} for Approval events.
+                 The token may be ERC-20 or ERC-721; the caller tells
+                 them apart by probing allowance() vs getApproved().
+      token_ids: {(token, spender): {tokenId: latest block}} — every
+                 tokenId seen in an ERC-721 (4-topic) Approval event
+                 for that pair, so several NFT approvals to the same
+                 address are not collapsed into one row.
+      operators: {(token, operator): (latest block, approved bool)}
+                 for ApprovalForAll events.
 
     Adapts the chunk size down when an endpoint rejects the range
     (free public nodes typically cap eth_getLogs at 100 blocks).
     """
     owner_topic = pad_topic(owner)
+    topics = [[APPROVAL_TOPIC0, APPROVAL_FOR_ALL_TOPIC0], owner_topic]
     pairs = {}
+    token_ids = {}
+    operators = {}
     cursor = start_block
     total_chunks = max(1, (end_block - start_block) // chunk + 1)
     done = 0
     while cursor <= end_block:
         chunk_end = min(cursor + chunk - 1, end_block)
         try:
-            logs = logs_client.get_logs(
-                cursor, chunk_end, [APPROVAL_TOPIC0, owner_topic])
+            logs = logs_client.get_logs(cursor, chunk_end, topics)
         except RpcError as exc:
             if exc.range_limit and chunk > exc.range_limit:
                 chunk = max(exc.range_limit, 1)
@@ -145,32 +199,46 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
                 continue
             raise
         for entry in logs or []:
-            topics = entry.get("topics", [])
-            if len(topics) < 3:
+            entry_topics = entry.get("topics", [])
+            if len(entry_topics) < 3:
                 continue
             token = entry.get("address", "").lower()
-            spender = "0x" + topics[2][26:].lower()
+            second = "0x" + entry_topics[2][26:].lower()
             block = int(entry.get("blockNumber", "0x0"), 16)
-            key = (token, spender)
-            if key not in pairs or block > pairs[key]:
-                pairs[key] = block
+            if entry_topics[0].lower() == APPROVAL_FOR_ALL_TOPIC0.lower():
+                approved = decode_uint256(entry.get("data", "0x")) not in (
+                    None, 0)
+                key = (token, second)
+                if key not in operators or block > operators[key][0]:
+                    operators[key] = (block, approved)
+            else:
+                # Approval. ERC-20 and ERC-721 share the topic, but not
+                # the layout: ERC-20 indexes (owner, spender) and puts
+                # the amount in data, while ERC-721 indexes
+                # (owner, approved, tokenId) and leaves data empty. A
+                # 4-topic log is therefore an ERC-721 approval and its
+                # tokenId is topics[3]; a 3-topic log is ERC-20-style.
+                key = (token, second)
+                if key not in pairs or block > pairs[key]:
+                    pairs[key] = block
+                if len(entry_topics) >= 4:
+                    try:
+                        token_id = int(entry_topics[3], 16)
+                    except ValueError:
+                        token_id = None
+                    if token_id is not None:
+                        token_ids.setdefault(key, {})[token_id] = block
         done += 1
         if done % 25 == 0 or chunk_end == end_block:
             log(f"  [scan] {done}/{total_chunks} chunks, "
-                f"{len(pairs)} approval pairs found so far")
+                f"{len(pairs)} approval pairs and "
+                f"{len(operators)} operator approvals found so far")
         cursor = chunk_end + 1
-    return pairs
+    return pairs, token_ids, operators
 
 
-def fetch_pair(rpc, token, spender, owner, known_name, curated_symbol):
-    """Current allowance + token metadata for one (token, spender) pair."""
-    try:
-        data = rpc.eth_call(
-            token, ALLOWANCE_SELECTOR
-            + encode_address_arg(owner) + encode_address_arg(spender))
-        allowance = decode_uint256(data)
-    except RpcError:
-        allowance = None
+def fetch_token_meta(rpc, token, curated_symbol):
+    """symbol() + decimals() for a token contract; tolerant of failures."""
     symbol = curated_symbol
     decimals = None
     try:
@@ -183,13 +251,87 @@ def fetch_pair(rpc, token, spender, owner, known_name, curated_symbol):
             rpc.eth_call(token, DECIMALS_SELECTOR))
     except RpcError:
         pass
+    return symbol or "UNKNOWN", decimals
+
+
+def fetch_pair(rpc, token, spender, owner, known_name, curated_symbol):
+    """Current allowance + token metadata for one (token, spender) pair."""
+    try:
+        data = rpc.eth_call(
+            token, ALLOWANCE_SELECTOR
+            + encode_address_arg(owner) + encode_address_arg(spender))
+        allowance = decode_uint256(data)
+    except RpcError:
+        allowance = None
+    symbol, decimals = fetch_token_meta(rpc, token, curated_symbol)
     return {
+        "kind": "erc20",
         "token": token,
         "spender": spender,
         "spender_name": known_name,
-        "symbol": symbol or "UNKNOWN",
+        "symbol": symbol,
         "decimals": decimals,
         "allowance": allowance,
+        "token_id": None,
+    }
+
+
+def fetch_nft_approval(rpc, token, token_id, curated_symbol):
+    """Current state of one ERC-721 single-token approval.
+
+    allowance() does not exist on ERC-721, so the live state comes from
+    getApproved(tokenId). Returns a row dict, or None when the contract
+    does not answer like an ERC-721 (caller counts it unreadable).
+    The spender shown is whoever getApproved() reports *now* — the
+    approval may have been reassigned since the scanned event.
+    """
+    try:
+        data = rpc.eth_call(
+            token, GET_APPROVED_SELECTOR + f"{token_id:064x}")
+    except RpcError:
+        return None
+    approved = decode_address_word(data)
+    if approved is None:
+        return None
+    symbol, decimals = fetch_token_meta(rpc, token, curated_symbol)
+    return {
+        "kind": "erc721",
+        "token": token,
+        "spender": approved,
+        # spender_name resolved by the caller: the approval may have
+        # been reassigned to a different address since the event.
+        "spender_name": None,
+        "symbol": symbol,
+        "decimals": decimals,
+        "allowance": None,
+        "token_id": token_id,
+        "approved_live": approved != "0x" + "00" * 20,
+    }
+
+
+def fetch_operator_approval(rpc, token, operator, owner, known_name,
+                            curated_symbol):
+    """Current state of one ERC-721 ApprovalForAll (operator) approval."""
+    try:
+        data = rpc.eth_call(
+            token, IS_APPROVED_FOR_ALL_SELECTOR
+            + encode_address_arg(owner) + encode_address_arg(operator))
+    except RpcError:
+        return None
+    value = decode_uint256(data)
+    if value is None:
+        return None
+    symbol, decimals = fetch_token_meta(rpc, token, curated_symbol)
+    return {
+        "kind": "erc721_operator",
+        "token": token,
+        "spender": operator,
+        "spender_name": known_name,
+        "symbol": symbol,
+        "decimals": decimals,
+        "allowance": None,
+        "token_id": None,
+        "approved_live": value != 0,
     }
 
 
@@ -204,7 +346,7 @@ def main():
                         help="chain to inspect (default: ethereum)")
     parser.add_argument("--blocks", type=int, default=10000,
                         help="how many recent blocks to scan for Approval "
-                             "events (default: 10000)")
+                             "/ ApprovalForAll events (default: 10000)")
     parser.add_argument("--chunk", type=int, default=None,
                         help="eth_getLogs block range per request "
                              "(default: chain default; adapts down on "
@@ -225,6 +367,10 @@ def main():
         parser.error("--address must be a 0x address (40 hex chars)")
     if args.blocks <= 0:
         parser.error("--blocks must be positive")
+    if args.workers <= 0:
+        parser.error("--workers must be positive")
+    if args.chunk is not None and args.chunk <= 0:
+        parser.error("--chunk must be positive")
     owner = args.address.lower()
     cfg = CHAINS[args.chain]
 
@@ -245,16 +391,17 @@ def main():
         return 1
     start_block = max(latest - args.blocks, 0)
     approx_days = args.blocks * cfg["block_time_s"] / 86400
-    print(f"Latest block: {latest} — scanning Approval events from "
-          f"block {start_block} (~{approx_days:.1f} days back)")
+    print(f"Latest block: {latest} — scanning Approval and "
+          f"ApprovalForAll events from block {start_block} "
+          f"(~{approx_days:.1f} days back)")
     try:
-        pairs = scan_approval_logs(
+        pairs, token_ids, operators = scan_approval_logs(
             logs_client, owner, start_block, latest, chunk)
     except RpcError as exc:
         print(f"ERROR: log scan failed: {exc}", file=sys.stderr)
         return 1
-    print(f"Found {len(pairs)} distinct (token, spender) pairs in the "
-          f"scanned window.")
+    print(f"Found {len(pairs)} distinct (token, spender) pairs and "
+          f"{len(operators)} operator approvals in the scanned window.")
 
     curated_symbols = {addr.lower(): name for name, addr in cfg["tokens"]}
     known_spenders = {addr.lower(): name
@@ -291,7 +438,7 @@ def main():
                     found += 1
         print(f"Curated check added {found} older approvals.")
 
-    if not pairs:
+    if not pairs and not operators:
         print("\nNo non-zero approvals found. Either the wallet never "
               "approved any token, or every approval is older than the "
               "scanned window and outside the curated token list.")
@@ -299,35 +446,104 @@ def main():
               "eth_getLogs range.")
         return 0
 
-    print(f"Fetching current allowances for {len(pairs)} pairs...")
+    print(f"Fetching current allowances for {len(pairs)} pairs and "
+          f"{len(operators)} operator approvals...")
     rows = []
+    n_unreadable = 0
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        # ERC-20 path: allowance() decides the token type. A pair whose
+        # allowance() call returns nothing is not an ERC-20 (or a broken
+        # one) — its Approval events are re-probed as ERC-721 below.
         futures = [
             pool.submit(fetch_pair, rpc, token, spender, owner,
                         known_spenders.get(spender),
                         curated_symbols.get(token))
             for (token, spender) in sorted(pairs)
         ]
+        # One getApproved() probe per (token, tokenId): the same token
+        # can appear under several historical (token, spender) pairs
+        # (approved to A, later re-approved to B), and probing it once
+        # also keeps the report free of duplicate rows.
+        nft_jobs = {}
         for fut in futures:
             row = fut.result()
-            row["last_seen_block"] = pairs[(row["token"], row["spender"])]
+            key = (row["token"], row["spender"])
+            row["last_seen_block"] = pairs[key]
+            if row["allowance"] is not None:
+                rows.append(row)
+                continue
+            ids = token_ids.get(key, {})
+            if not ids:
+                n_unreadable += 1
+                continue
+            for token_id in sorted(ids):
+                job_key = (row["token"], token_id)
+                job_block = token_ids[key][token_id]
+                if (job_key not in nft_jobs
+                        or job_block > nft_jobs[job_key][0]):
+                    nft_jobs[job_key] = (
+                        job_block, curated_symbols.get(row["token"]))
+        nft_items = sorted(nft_jobs.items())
+        nft_futures = [
+            pool.submit(fetch_nft_approval, rpc, token, token_id, symbol)
+            for ((token, token_id), (_block, symbol)) in nft_items
+        ]
+        for ((token, token_id), (block, _symbol)), fut in zip(
+                nft_items, nft_futures):
+            nft = fut.result()
+            if nft is None:
+                n_unreadable += 1
+                continue
+            nft["spender_name"] = known_spenders.get(nft["spender"])
+            nft["last_seen_block"] = block
+            rows.append(nft)
+        # Operator approvals: isApprovedForAll() is the live state.
+        op_futures = [
+            pool.submit(fetch_operator_approval, rpc, token, operator,
+                        owner, known_spenders.get(operator),
+                        curated_symbols.get(token))
+            for (token, operator) in sorted(operators)
+        ]
+        for fut in op_futures:
+            row = fut.result()
+            if row is None:
+                n_unreadable += 1
+                continue
+            row["last_seen_block"] = operators[
+                (row["token"], row["spender"])][0]
             rows.append(row)
 
-    live = [r for r in rows if r["allowance"]]
-    revoked = [r for r in rows if r["allowance"] == 0]
-    failed = [r for r in rows if r["allowance"] is None]
+    live = [r for r in rows
+            if (r["kind"] == "erc20" and r["allowance"])
+            or (r["kind"] in ("erc721", "erc721_operator")
+                and r["approved_live"])]
+    revoked = [r for r in rows
+               if (r["kind"] == "erc20" and r["allowance"] == 0)
+               or (r["kind"] in ("erc721", "erc721_operator")
+                   and not r["approved_live"])]
     order = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
     for row in live:
-        row["risk"], row["reason"] = risk_for(
-            row["allowance"], row["spender_name"] is not None)
+        if row["kind"] == "erc20":
+            row["risk"], row["reason"] = risk_for(
+                row["allowance"], row["spender_name"] is not None)
+        else:
+            row["risk"], row["reason"] = risk_for_nft(
+                row["kind"], row["spender_name"] is not None)
     live.sort(key=lambda r: (order[r["risk"]], r["symbol"]))
+
+    def amount_for(row):
+        if row["kind"] == "erc721":
+            return f"NFT #{row['token_id']}"
+        if row["kind"] == "erc721_operator":
+            return "ALL NFTs"
+        return format_amount(row["allowance"], row["decimals"])
 
     print()
     print(f"{'TOKEN':10} {'ALLOWANCE':>22}  {'RISK':6}  SPENDER")
     print("-" * 100)
     for row in live:
         spender = row["spender_name"] or row["spender"]
-        amount = format_amount(row["allowance"], row["decimals"])
+        amount = amount_for(row)
         print(f"{row['symbol'][:10]:10} {amount:>22}  {row['risk']:6}  "
               f"{spender}")
         print(f"{'':10} {'':>22}  {'':6}  {row['spender']}")
@@ -337,16 +553,23 @@ def main():
     n_low = sum(1 for r in live if r["risk"] == "LOW")
     print(f"\nLive approvals: {len(live)} "
           f"({n_high} HIGH, {n_med} MEDIUM, {n_low} LOW) | "
-          f"revoked/zero: {len(revoked)} | unreadable: {len(failed)}")
+          f"revoked/zero: {len(revoked)} | unreadable: {n_unreadable}")
+    n_erc20 = sum(1 for r in live if r["kind"] == "erc20")
+    n_nft = sum(1 for r in live if r["kind"] == "erc721")
+    n_ops = sum(1 for r in live if r["kind"] == "erc721_operator")
+    if n_nft or n_ops:
+        print(f"  of which: {n_erc20} ERC-20, {n_nft} NFT single-token, "
+              f"{n_ops} NFT operator")
     print("UNLIMITED includes max approvals partially spent (allowance "
           "within dust of 2^256-1).")
-    if failed:
-        print("Unreadable rows are usually NFT (ERC-721) approvals sharing "
-              "the Approval event, or non-standard tokens — check them "
-              "manually on the explorer.")
+    if n_unreadable:
+        print("Unreadable rows are non-standard tokens, or approvals "
+              "whose contract did not answer allowance() / "
+              "getApproved() — check them manually on the explorer.")
     if n_high:
-        print("\n!! HIGH RISK: unlimited allowance to an unknown spender. "
-              "That contract can move ALL of that token from this wallet. "
+        print("\n!! HIGH RISK: unlimited allowance to an unknown spender, "
+              "or an NFT operator approval to an unknown contract. That "
+              "contract can move the token / NFTs from this wallet. "
               "Revoke it unless you fully trust the contract.")
     print("\nHow to revoke (costs gas, never share keys or sign blindly):")
     print(f"  - revoke.cash — paste the wallet address, connect, revoke.")
@@ -368,10 +591,10 @@ def main():
                     "symbol": r["symbol"],
                     "spender": r["spender"],
                     "spender_name": r["spender_name"],
+                    "kind": r["kind"],
+                    "token_id": r["token_id"],
                     "allowance_raw": r["allowance"],
-                    "allowance": (None if r["allowance"] is None else
-                                  format_amount(r["allowance"],
-                                                r["decimals"])),
+                    "allowance": amount_for(r),
                     "risk": r.get("risk"),
                     "reason": r.get("reason"),
                     "last_seen_block": r["last_seen_block"],
@@ -379,7 +602,7 @@ def main():
                 for r in live
             ],
             "revoked_or_zero": len(revoked),
-            "unreadable": len(failed),
+            "unreadable": n_unreadable,
         }
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, indent=2)

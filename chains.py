@@ -8,9 +8,12 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     block range; the scanner adapts it down automatically on range errors.
   - "tokens": widely used ERC-20 contracts, checked for older approvals
     to known spenders that may fall outside the scanned block window.
-    Every address below was verified on-chain (symbol() call) 2026-12-02.
+    Every address below was verified on-chain (symbol() call) 2026-12-02,
+    except Base (2026-12-03). Candidates that did NOT verify on Base
+    and were left out: AERO and USDbC (symbol() call rejected by the
+    node) and the presumed WBTC address (no code deployed there).
   - "spenders": well-known protocol contracts (name -> address), all
-    verified to hold code on-chain 2026-12-02.
+    verified to hold code on-chain 2026-12-02 (Base: 2026-12-03).
 """
 
 # Uniswap V3 SwapRouter, same address on Ethereum / BSC / Arbitrum / Polygon
@@ -20,6 +23,11 @@ V3_SWAP_ROUTER = "0xE592427A0AEce92De3Edee1F18E0157C05861564"
 SWAP_ROUTER_02 = "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45"
 PERMIT2 = "0x000000000022D473030F116dDEE9F6B43aC78BA3"
 SEAPORT = "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
+# OpenSea's Seaport Conduit — the contract that actually moves NFTs when
+# a Seaport order is filled, so NFT holders approve *it*, not Seaport
+# itself, via setApprovalForAll. Same address on all chains (OpenSea's
+# bug-bounty scope list; seen live as an ApprovalForAll operator).
+SEAPORT_CONDUIT = "0x1E0049783F008A0085193E00003D00cd54003c71"
 ONE_INCH_V5 = "0x1111111254EEB25477B68fb85Ed929f73A960582"
 
 CHAINS = {
@@ -56,6 +64,7 @@ CHAINS = {
             "Uniswap SwapRouter02": SWAP_ROUTER_02,
             "Uniswap Permit2": PERMIT2,
             "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
         },
@@ -84,6 +93,7 @@ CHAINS = {
             "PancakeSwap V2 Router": "0x10ED43C718714eb63d5aA57B78B54704E256024E",
             "Uniswap Permit2": PERMIT2,
             "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
         },
@@ -116,6 +126,7 @@ CHAINS = {
             "Uniswap SwapRouter02": SWAP_ROUTER_02,
             "Uniswap Permit2": PERMIT2,
             "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
@@ -148,9 +159,37 @@ CHAINS = {
             "Uniswap SwapRouter02": SWAP_ROUTER_02,
             "Uniswap Permit2": PERMIT2,
             "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+        },
+    },
+    "base": {
+        "name": "Base",
+        "chain_id": 8453,
+        "explorer": "https://basescan.org",
+        "block_time_s": 2,
+        "rpcs": [
+            "https://mainnet.base.org",
+            "https://base.drpc.org",
+        ],
+        "logs_rpcs": ["https://base.drpc.org"],
+        "logs_chunk": 100,
+        "tokens": [
+            ("USDC", "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"),
+            ("WETH", "0x4200000000000000000000000000000000000006"),
+            ("DAI", "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb"),
+            ("cbETH", "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22"),
+        ],
+        "spenders": {
+            "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
+            "Uniswap SwapRouter02": SWAP_ROUTER_02,
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
         },
     },
 }
@@ -158,5 +197,11 @@ CHAINS = {
 # keccak256("Approval(address,address,uint256)")
 APPROVAL_TOPIC0 = (
     "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925"
+)
+# keccak256("ApprovalForAll(address,address,bool)") — ERC-721 operator
+# approvals. Verified by computing keccak256 locally (the same code
+# reproduces the known Approval and Transfer topic hashes).
+APPROVAL_FOR_ALL_TOPIC0 = (
+    "0x17307eab39ab6107e8899845ad3d59bd9653f200f220920489ca2b5937696c31"
 )
 MAX_UINT256 = 2**256 - 1
