@@ -25,8 +25,8 @@ python checker.py --address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 # BSC, larger window
 python checker.py --address <addr> --chain bsc --blocks 50000
 
-# Arbitrum / Polygon / Base, save full results as JSON
-python checker.py --address <addr> --chain base --json out.json
+# Arbitrum / Polygon / Base / Optimism, save full results as JSON
+python checker.py --address <addr> --chain optimism --json out.json
 
 # Use your own node (no key needed for public ones either)
 python checker.py --address <addr> --rpc https://my-node.example
@@ -37,7 +37,7 @@ Options:
 | Flag | Description |
 | --- | --- |
 | `--address` | Wallet address to inspect (required) |
-| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon`, `base` |
+| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon`, `base`, `optimism` |
 | `--blocks` | Recent blocks to scan for Approval events (default `10000`) |
 | `--chunk` | `eth_getLogs` block range per request (default: chain default; shrinks automatically on range errors) |
 | `--rpc` | Custom RPC endpoint, tried first for all calls |
@@ -117,5 +117,10 @@ reports; it never revokes.
 - Contract addresses in `chains.py` (tokens, known spenders, RPC
   endpoints) were verified on-chain on 2026-12-02 (Base: 2026-12-03 —
   USDC, WETH, DAI, cbETH by `symbol()`; all spenders by deployed code;
-  AERO, USDbC and a presumed WBTC address did not verify and are not
-  listed).
+  a presumed WBTC address did not verify and is not listed).
+  AERO and USDbC on Base failed `symbol()` on 2026-12-03 but verified
+  on retry 2026-12-04 (code + `symbol()`) and were added then.
+  Optimism (chain 10) was added 2026-12-04: USDC, USDT, WETH, DAI,
+  OP, WBTC, LINK by `symbol()` + deployed code, all 7 spenders by
+  deployed code; a presumed Velodrome Router address had no code
+  and is not listed.

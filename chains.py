@@ -9,11 +9,15 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
   - "tokens": widely used ERC-20 contracts, checked for older approvals
     to known spenders that may fall outside the scanned block window.
     Every address below was verified on-chain (symbol() call) 2026-12-02,
-    except Base (2026-12-03). Candidates that did NOT verify on Base
-    and were left out: AERO and USDbC (symbol() call rejected by the
-    node) and the presumed WBTC address (no code deployed there).
+    except Base (2026-12-03) and Optimism (2026-12-04). Candidates that
+    did NOT verify and were left out: on Base, AERO and USDbC (symbol()
+    call rejected by the node on 2026-12-03 — both verified on retry
+    2026-12-04 and added) and the presumed WBTC address (no code
+    deployed there); on Optimism, a presumed Velodrome Router address
+    (no code deployed there).
   - "spenders": well-known protocol contracts (name -> address), all
-    verified to hold code on-chain 2026-12-02 (Base: 2026-12-03).
+    verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
+    Optimism: 2026-12-04).
 """
 
 # Uniswap V3 SwapRouter, same address on Ethereum / BSC / Arbitrum / Polygon
@@ -181,6 +185,8 @@ CHAINS = {
             ("WETH", "0x4200000000000000000000000000000000000006"),
             ("DAI", "0x50c5725949A6F0c72E6C4a641F24049A917DB0Cb"),
             ("cbETH", "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22"),
+            ("AERO", "0x940181a94A35A4569E4529A3CDFB74e38FD98631"),
+            ("USDbC", "0xD9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -190,6 +196,36 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+        },
+    },
+    "optimism": {
+        "name": "Optimism",
+        "chain_id": 10,
+        "explorer": "https://optimistic.etherscan.io",
+        "block_time_s": 2,
+        "rpcs": [
+            "https://mainnet.optimism.io",
+            "https://optimism.publicnode.com",
+        ],
+        "logs_rpcs": ["https://optimism.drpc.org"],
+        "logs_chunk": 100,
+        "tokens": [
+            ("USDC", "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"),
+            ("USDT", "0x94b008aA00579c1307B0EF2c499aD98a8ce58e58"),
+            ("WETH", "0x4200000000000000000000000000000000000006"),
+            ("DAI", "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1"),
+            ("OP", "0x4200000000000000000000000000000000000042"),
+            ("WBTC", "0x68f180fcCe6836688e9084f035309E29Bf0A2095"),
+            ("LINK", "0x350a791Bfc2C21F9Ed5d10980Dad2e2638ffa7f6"),
+        ],
+        "spenders": {
+            "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
+            "Uniswap SwapRouter02": SWAP_ROUTER_02,
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
 }

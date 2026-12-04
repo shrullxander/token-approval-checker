@@ -5,6 +5,7 @@ call tries each configured endpoint in turn with exponential backoff.
 """
 
 import re
+import threading
 import time
 
 import requests
@@ -27,6 +28,22 @@ class RpcClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self._next = 0  # round-robin start index
+        # call() runs from several threads at once (the checker's worker
+        # pool), so the round-robin index is guarded by a lock.
+        self._lock = threading.Lock()
+
+    def _claim_start(self):
+        """Take the next round-robin start index, advancing it by one.
+
+        Previously _next was never advanced, so every call started at
+        endpoint 0 and the "rotation" never happened — the first
+        endpoint took all the load and the fallbacks were only reached
+        after it failed.
+        """
+        with self._lock:
+            start = self._next
+            self._next = (self._next + 1) % len(self.urls)
+            return start
 
     def _post(self, url, payload):
         resp = requests.post(url, json=payload, timeout=self.timeout)
@@ -46,8 +63,9 @@ class RpcClient:
         """Call an RPC method, rotating endpoints and retrying on failure."""
         last_exc = None
         attempts = self.max_retries * len(self.urls)
+        start = self._claim_start()
         for attempt in range(attempts):
-            url = self.urls[(self._next + attempt) % len(self.urls)]
+            url = self.urls[(start + attempt) % len(self.urls)]
             try:
                 return self._post(
                     url,
