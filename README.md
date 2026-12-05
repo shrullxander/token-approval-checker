@@ -25,8 +25,8 @@ python checker.py --address 0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045
 # BSC, larger window
 python checker.py --address <addr> --chain bsc --blocks 50000
 
-# Arbitrum / Polygon / Base / Optimism, save full results as JSON
-python checker.py --address <addr> --chain optimism --json out.json
+# Arbitrum / Polygon / Base / Optimism / Avalanche, save full results as JSON
+python checker.py --address <addr> --chain avalanche --json out.json
 
 # Use your own node (no key needed for public ones either)
 python checker.py --address <addr> --rpc https://my-node.example
@@ -37,7 +37,7 @@ Options:
 | Flag | Description |
 | --- | --- |
 | `--address` | Wallet address to inspect (required) |
-| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon`, `base`, `optimism` |
+| `--chain` | `ethereum` (default), `bsc`, `arbitrum`, `polygon`, `base`, `optimism`, `avalanche` |
 | `--blocks` | Recent blocks to scan for Approval events (default `10000`) |
 | `--chunk` | `eth_getLogs` block range per request (default: chain default; shrinks automatically on range errors) |
 | `--rpc` | Custom RPC endpoint, tried first for all calls |
@@ -124,3 +124,11 @@ reports; it never revokes.
   OP, WBTC, LINK by `symbol()` + deployed code, all 7 spenders by
   deployed code; a presumed Velodrome Router address had no code
   and is not listed.
+  Avalanche C-Chain (43114) was added 2026-12-05: USDC, USDt,
+  WETH.e, WAVAX, DAI.e, WBTC.e, LINK.e, JOE, GMX by `symbol()` +
+  deployed code; 7 spenders by deployed code (Permit2, Seaport,
+  Seaport Conduit, 1inch v5, Trader Joe LBRouter v2.1, Aave V3 Pool,
+  Pangolin Router). The Uniswap V3 SwapRouter / SwapRouter02
+  addresses hold no code on Avalanche and are not listed for that
+  chain. First-guess USDC/JOE/LINK addresses from memory were wrong
+  and were corrected against CoinGecko listings before verification.

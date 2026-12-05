@@ -9,15 +9,20 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
   - "tokens": widely used ERC-20 contracts, checked for older approvals
     to known spenders that may fall outside the scanned block window.
     Every address below was verified on-chain (symbol() call) 2026-12-02,
-    except Base (2026-12-03) and Optimism (2026-12-04). Candidates that
-    did NOT verify and were left out: on Base, AERO and USDbC (symbol()
-    call rejected by the node on 2026-12-03 — both verified on retry
-    2026-12-04 and added) and the presumed WBTC address (no code
-    deployed there); on Optimism, a presumed Velodrome Router address
-    (no code deployed there).
+    except Base (2026-12-03) and Optimism (2026-12-04) and Avalanche
+    (2026-12-05). Candidates that did NOT verify and were left out: on
+    Base, AERO and USDbC (symbol() call rejected by the node on
+    2026-12-03 — both verified on retry 2026-12-04 and added) and the
+    presumed WBTC address (no code deployed there); on Optimism, a
+    presumed Velodrome Router address (no code deployed there); on
+    Avalanche, the first-guess USDC/JOE/LINK addresses (wrong addresses
+    from memory — corrected via CoinGecko listings, then verified) and
+    the Uniswap V3 SwapRouter / SwapRouter02 addresses (no code
+    deployed at the standard addresses on Avalanche, so they are not
+    listed for that chain).
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
-    Optimism: 2026-12-04).
+    Optimism: 2026-12-04, Avalanche: 2026-12-05).
 """
 
 # Uniswap V3 SwapRouter, same address on Ethereum / BSC / Arbitrum / Polygon
@@ -226,6 +231,45 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+        },
+    },
+    "avalanche": {
+        "name": "Avalanche C-Chain",
+        "chain_id": 43114,
+        "explorer": "https://snowtrace.io",
+        "block_time_s": 2,
+        "rpcs": [
+            "https://api.avax.network/ext/bc/C/rpc",
+            "https://avalanche.publicnode.com",
+        ],
+        "logs_rpcs": ["https://api.avax.network/ext/bc/C/rpc"],
+        "logs_chunk": 100,
+        # Bridged tokens keep their ".e" on-chain symbols (WETH.e,
+        # DAI.e, WBTC.e, LINK.e) and Tether's is "USDt" — the curated
+        # labels below match what symbol() returns on-chain.
+        "tokens": [
+            ("USDC", "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e"),
+            ("USDt", "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7"),
+            ("WETH.e", "0x49D5c2BdFfac6CE2BFdB6640F4F80f226bc10bAB"),
+            ("WAVAX", "0xB31f66AA3C1e785363F0875A1B74E27b85FD66c7"),
+            ("DAI.e", "0xd586E7F844cEa2F87f50152665BCBC2C279D8d70"),
+            ("WBTC.e", "0x50b7545627a5162F82A992c33B87aDc75187B218"),
+            ("LINK.e", "0x5947bb275c521040051d82396192181b413227a3"),
+            ("JOE", "0x6e84a6216ea6dacc71ee8e6b0a5b7322eebc0fdd"),
+            ("GMX", "0x62edc0692BD897D2295872a9FFCac5425011c661"),
+        ],
+        "spenders": {
+            # No Uniswap V3 SwapRouter / SwapRouter02 here: no code is
+            # deployed at the standard addresses on Avalanche.
+            "Uniswap Permit2": PERMIT2,
+            "OpenSea Seaport": SEAPORT,
+            "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
+            "1inch v5 Router": ONE_INCH_V5,
+            "Trader Joe LBRouter v2.1":
+                "0xb4315e873dBcf96Ffd0acd8EA43f689D8c20fB30",
+            "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+            "Pangolin Router":
+                "0xE54Ca86531e17Ef3616d22Ca28b0D458b6C89106",
         },
     },
 }

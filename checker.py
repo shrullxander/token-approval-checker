@@ -112,6 +112,47 @@ def format_amount(raw, decimals):
     return f"{whole:,}.{frac_str}"
 
 
+def amount_for_row(row):
+    """Human-readable allowance for a live row (module-level so the
+    JSON writer can be used from the no-approvals path too)."""
+    if row["kind"] == "erc721":
+        return f"NFT #{row['token_id']}"
+    if row["kind"] == "erc721_operator":
+        return "ALL NFTs"
+    return format_amount(row["allowance"], row["decimals"])
+
+
+def build_json_payload(owner, chain_key, chain_id, start_block, latest,
+                       live, revoked_count, unreadable_count):
+    """Full JSON result payload (same shape whether or not any live
+    approval was found)."""
+    return {
+        "address": owner,
+        "chain": chain_key,
+        "chain_id": chain_id,
+        "scanned_from_block": start_block,
+        "scanned_to_block": latest,
+        "approvals": [
+            {
+                "token": r["token"],
+                "symbol": r["symbol"],
+                "spender": r["spender"],
+                "spender_name": r["spender_name"],
+                "kind": r["kind"],
+                "token_id": r["token_id"],
+                "allowance_raw": r["allowance"],
+                "allowance": amount_for_row(r),
+                "risk": r.get("risk"),
+                "reason": r.get("reason"),
+                "last_seen_block": r["last_seen_block"],
+            }
+            for r in live
+        ],
+        "revoked_or_zero": revoked_count,
+        "unreadable": unreadable_count,
+    }
+
+
 def risk_for(allowance, spender_known):
     """(risk, reason) for a non-zero allowance."""
     if allowance >= EFFECTIVELY_UNLIMITED:
@@ -444,6 +485,16 @@ def main():
               "scanned window and outside the curated token list.")
         print("Increase --blocks, or pass --rpc for a node with a larger "
               "eth_getLogs range.")
+        if args.json:
+            # Previously --json silently wrote nothing on this path, so
+            # a caller waiting on the file saw a missing output with a
+            # zero exit code. Always write the (empty) result.
+            payload = build_json_payload(
+                owner, args.chain, cfg["chain_id"], start_block, latest,
+                [], 0, 0)
+            with open(args.json, "w", encoding="utf-8") as fh:
+                json.dump(payload, fh, indent=2)
+            print(f"\nFull results written to {args.json}")
         return 0
 
     print(f"Fetching current allowances for {len(pairs)} pairs and "
@@ -531,19 +582,12 @@ def main():
                 row["kind"], row["spender_name"] is not None)
     live.sort(key=lambda r: (order[r["risk"]], r["symbol"]))
 
-    def amount_for(row):
-        if row["kind"] == "erc721":
-            return f"NFT #{row['token_id']}"
-        if row["kind"] == "erc721_operator":
-            return "ALL NFTs"
-        return format_amount(row["allowance"], row["decimals"])
-
     print()
     print(f"{'TOKEN':10} {'ALLOWANCE':>22}  {'RISK':6}  SPENDER")
     print("-" * 100)
     for row in live:
         spender = row["spender_name"] or row["spender"]
-        amount = amount_for(row)
+        amount = amount_for_row(row)
         print(f"{row['symbol'][:10]:10} {amount:>22}  {row['risk']:6}  "
               f"{spender}")
         print(f"{'':10} {'':>22}  {'':6}  {row['spender']}")
@@ -579,31 +623,9 @@ def main():
           "sites screen.")
 
     if args.json:
-        payload = {
-            "address": owner,
-            "chain": args.chain,
-            "chain_id": cfg["chain_id"],
-            "scanned_from_block": start_block,
-            "scanned_to_block": latest,
-            "approvals": [
-                {
-                    "token": r["token"],
-                    "symbol": r["symbol"],
-                    "spender": r["spender"],
-                    "spender_name": r["spender_name"],
-                    "kind": r["kind"],
-                    "token_id": r["token_id"],
-                    "allowance_raw": r["allowance"],
-                    "allowance": amount_for(r),
-                    "risk": r.get("risk"),
-                    "reason": r.get("reason"),
-                    "last_seen_block": r["last_seen_block"],
-                }
-                for r in live
-            ],
-            "revoked_or_zero": len(revoked),
-            "unreadable": n_unreadable,
-        }
+        payload = build_json_payload(
+            owner, args.chain, cfg["chain_id"], start_block, latest,
+            live, len(revoked), n_unreadable)
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, indent=2)
         print(f"\nFull results written to {args.json}")
