@@ -81,7 +81,12 @@ class RpcClient:
                 last_exc = exc
             except Exception as exc:  # network error, bad JSON, HTTP 5xx
                 last_exc = RpcError(str(exc))
-            time.sleep(min(2 ** attempt, 8))
+            if attempt < attempts - 1:
+                # No sleep after the final attempt: there is nothing
+                # left to retry, so sleeping only delays the error
+                # (verified: a dead endpoint slept 1+2+4s and then
+                # raised anyway — the last 4s was pure waste).
+                time.sleep(min(2 ** attempt, 8))
         raise RpcError(f"{method} failed on all endpoints: {last_exc}")
 
     def block_number(self):

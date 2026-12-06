@@ -19,7 +19,15 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     from memory — corrected via CoinGecko listings, then verified) and
     the Uniswap V3 SwapRouter / SwapRouter02 addresses (no code
     deployed at the standard addresses on Avalanche, so they are not
-    listed for that chain).
+    listed for that chain). Added 2026-12-06: BRETT on Base (symbol()
+    + deployed code verified) and CoW Protocol GPv2Settlement on
+    Ethereum, Arbitrum, Base, Optimism and Polygon (deployed code
+    verified on all five — 16,165 bytes, identical; CoW docs list the
+    same address on all five chains). Two from-memory addresses were
+    caught by verification and NOT used: a truncated CoW address and a
+    truncated BRETT address both failed the RPC's length check, and the
+    correct ones were taken from CoW's docs and the CoinGecko registry
+    instead — never add an address from memory without an on-chain check.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -38,6 +46,10 @@ SEAPORT = "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
 # bug-bounty scope list; seen live as an ApprovalForAll operator).
 SEAPORT_CONDUIT = "0x1E0049783F008A0085193E00003D00cd54003c71"
 ONE_INCH_V5 = "0x1111111254EEB25477B68fb85Ed929f73A960582"
+# CoW Protocol GPv2Settlement, same address on Ethereum / Arbitrum /
+# Base / Optimism / Polygon (CoW Protocol docs, contracts page; the
+# settlement contract users approve when trading on CoW Swap).
+COW_SETTLEMENT = "0x9008D19f58AAbD9eD0D60971565AA8510560ab41"
 
 CHAINS = {
     "ethereum": {
@@ -75,6 +87,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "CoW Protocol Settlement": COW_SETTLEMENT,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
         },
     },
@@ -137,6 +150,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "CoW Protocol Settlement": COW_SETTLEMENT,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -171,6 +185,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+            "CoW Protocol Settlement": COW_SETTLEMENT,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -192,6 +207,7 @@ CHAINS = {
             ("cbETH", "0x2Ae3F1Ec7F1F5012CFEab0185bfc7aa3cf0DEc22"),
             ("AERO", "0x940181a94A35A4569E4529A3CDFB74e38FD98631"),
             ("USDbC", "0xD9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA"),
+            ("BRETT", "0x532f27101965dd16442E59d40670FaF5eBB142E4"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -200,6 +216,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "CoW Protocol Settlement": COW_SETTLEMENT,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
         },
     },
@@ -230,6 +247,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "CoW Protocol Settlement": COW_SETTLEMENT,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },

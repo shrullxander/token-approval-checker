@@ -132,3 +132,5 @@ reports; it never revokes.
   addresses hold no code on Avalanche and are not listed for that
   chain. First-guess USDC/JOE/LINK addresses from memory were wrong
   and were corrected against CoinGecko listings before verification.
+  BRETT (Base) and CoW Protocol GPv2Settlement (Ethereum, Arbitrum,
+  Base, Optimism, Polygon) added 2026-12-06 — see the header note.
