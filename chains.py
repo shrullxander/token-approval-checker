@@ -28,6 +28,15 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     truncated BRETT address both failed the RPC's length check, and the
     correct ones were taken from CoW's docs and the CoinGecko registry
     instead — never add an address from memory without an on-chain check.
+    Added 2026-12-07: Uniswap Universal Router as a spender on
+    Ethereum, BSC, Arbitrum, Polygon, Base and Optimism (deployed code
+    verified on all six — 17,958 bytes, identical; Uniswap docs list
+    the same address on all six chains) and cbBTC on Base (deployed
+    code 1,550 bytes, symbol() "cbBTC", decimals() 8; address taken
+    from the CoinGecko coinbase-wrapped-btc listing after a
+    from-memory cbBTC address turned out 2 hex chars short — the RPC
+    rejected it with "hex string has length 38, want 40" — and was
+    NOT used).
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -50,6 +59,11 @@ ONE_INCH_V5 = "0x1111111254EEB25477B68fb85Ed929f73A960582"
 # Base / Optimism / Polygon (CoW Protocol docs, contracts page; the
 # settlement contract users approve when trading on CoW Swap).
 COW_SETTLEMENT = "0x9008D19f58AAbD9eD0D60971565AA8510560ab41"
+# Uniswap Universal Router, same address on Ethereum / BSC / Arbitrum /
+# Base / Optimism / Polygon (Uniswap docs, deployments page; the router
+# users approve when swapping through the Uniswap web app / wallet).
+# NOT on Avalanche: no Uniswap deployment there, same as the V3 routers.
+UNIVERSAL_ROUTER = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
 
 CHAINS = {
     "ethereum": {
@@ -88,6 +102,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "CoW Protocol Settlement": COW_SETTLEMENT,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
         },
     },
@@ -117,6 +132,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
         },
     },
@@ -151,6 +167,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "CoW Protocol Settlement": COW_SETTLEMENT,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -186,6 +203,7 @@ CHAINS = {
             "1inch v5 Router": ONE_INCH_V5,
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
             "CoW Protocol Settlement": COW_SETTLEMENT,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -208,6 +226,7 @@ CHAINS = {
             ("AERO", "0x940181a94A35A4569E4529A3CDFB74e38FD98631"),
             ("USDbC", "0xD9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA"),
             ("BRETT", "0x532f27101965dd16442E59d40670FaF5eBB142E4"),
+            ("cbBTC", "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33bf"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -217,6 +236,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "CoW Protocol Settlement": COW_SETTLEMENT,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
         },
     },
@@ -248,6 +268,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "CoW Protocol Settlement": COW_SETTLEMENT,
+            "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },

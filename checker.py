@@ -522,11 +522,19 @@ def main():
             row["last_seen_block"] = pairs[key]
             if row["allowance"] is not None:
                 rows.append(row)
-                continue
             ids = token_ids.get(key, {})
             if not ids:
-                n_unreadable += 1
+                if row["allowance"] is None:
+                    # allowance() answered nothing and no ERC-721
+                    # tokenId was seen: not a token this tool can read.
+                    n_unreadable += 1
                 continue
+            # A 4-topic Approval log proves this pair is (also) an
+            # ERC-721 approval, whatever allowance() returned: a
+            # fallback/proxy can answer allowance() with 0 or garbage
+            # for an NFT contract, and hybrid ERC-404 tokens answer
+            # both. Probe getApproved() for every tokenId seen instead
+            # of trusting the allowance() result alone.
             for token_id in sorted(ids):
                 job_key = (row["token"], token_id)
                 job_block = token_ids[key][token_id]

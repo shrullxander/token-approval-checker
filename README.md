@@ -70,7 +70,12 @@ Options:
    for each tokenId seen (single-token approvals) and
    `isApprovedForAll()` for operator approvals. An approval that was
    revoked or reassigned since the scanned event is reported by its
-   current state, not by the stale event.
+   current state, not by the stale event. A pair with 4-topic
+   `Approval` logs is probed as ERC-721 (`getApproved()`) whatever
+   `allowance()` returned — a fallback/proxy can answer `allowance()`
+   with 0 or garbage for an NFT contract, and hybrid ERC-404 tokens
+   answer both — so the NFT approval is never hidden behind a
+   misleading `allowance()` result.
 
 ## Risk model
 
@@ -134,3 +139,8 @@ reports; it never revokes.
   and were corrected against CoinGecko listings before verification.
   BRETT (Base) and CoW Protocol GPv2Settlement (Ethereum, Arbitrum,
   Base, Optimism, Polygon) added 2026-12-06 — see the header note.
+  Uniswap Universal Router (Ethereum, BSC, Arbitrum, Polygon, Base,
+  Optimism — 17,958 bytes deployed code, identical on all six) and
+  cbBTC on Base (symbol() "cbBTC", decimals() 8) added 2026-12-07;
+  a from-memory cbBTC address 2 hex chars short was caught by the
+  RPC and not used.
