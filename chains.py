@@ -37,6 +37,18 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     from-memory cbBTC address turned out 2 hex chars short — the RPC
     rejected it with "hex string has length 38, want 40" — and was
     NOT used).
+    Added 2026-12-08: 1inch Aggregation Router v6 as a spender on
+    Ethereum, BSC, Arbitrum, Polygon, Base, Optimism and Avalanche
+    (deployed code verified on all seven — 24,294 bytes on
+    Ethereum/BSC/Arbitrum/Polygon, 24,151 bytes on Base/Optimism,
+    24,545 bytes on Avalanche, so the deployments differ slightly in
+    bytecode but live at the same documented address; 1inch docs list
+    it on all seven chains), USDe on Ethereum (symbol() "USDe",
+    decimals() 18) and wstETH on Arbitrum (symbol() "wstETH",
+    decimals() 18). A from-memory wstETH address for Optimism was 1
+    hex char short (odd-length hex — the RPC rejected it with "odd
+    number of digits") and was NOT used; no Optimism wstETH address
+    is listed until one is verified from a registry, not memory.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -55,6 +67,11 @@ SEAPORT = "0x00000000000000ADc04C56Bf30aC9d3c0aAF14dC"
 # bug-bounty scope list; seen live as an ApprovalForAll operator).
 SEAPORT_CONDUIT = "0x1E0049783F008A0085193E00003D00cd54003c71"
 ONE_INCH_V5 = "0x1111111254EEB25477B68fb85Ed929f73A960582"
+# 1inch Aggregation Router v6, same address on Ethereum / BSC /
+# Arbitrum / Polygon / Base / Optimism / Avalanche (1inch docs,
+# deployments page; the router users approve when swapping through
+# 1inch since v6).
+ONE_INCH_V6 = "0x111111125421cA6dc452d289314280a0f8842A65"
 # CoW Protocol GPv2Settlement, same address on Ethereum / Arbitrum /
 # Base / Optimism / Polygon (CoW Protocol docs, contracts page; the
 # settlement contract users approve when trading on CoW Swap).
@@ -91,6 +108,7 @@ CHAINS = {
             ("SHIB", "0x95aD61b0a150d79219dCF64E1E6Cc01f0B64C4cE"),
             ("PEPE", "0x6982508145454Ce325dDbE47a25d4ec3d2311933"),
             ("stETH", "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84"),
+            ("USDe", "0x4c9EDD5852cd905f086C759E8383e09bff1E68b3"),
             ("SNX", "0xC011a73ee8576Fb46F5E1c5751cA3B9Fe0af2a6F"),
         ],
         "spenders": {
@@ -101,6 +119,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
@@ -132,6 +151,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
         },
@@ -158,6 +178,7 @@ CHAINS = {
             ("UNI", "0xfa7f8980b0f1e64a2062791cc3b0871572f1f7f0"),
             ("GMX", "0xcef8a7008310a15b1b1489d88b0e6fe51329b05a"),
             ("MAGIC", "0x2c852d3334188be136bfc540ef2bb8c37b590bad"),
+            ("wstETH", "0x5979D7b546E38E414F7E9822514be443A4800529"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -166,6 +187,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
@@ -201,6 +223,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
@@ -235,6 +258,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
@@ -267,6 +291,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
@@ -304,6 +329,7 @@ CHAINS = {
             "OpenSea Seaport": SEAPORT,
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
+            "1inch Aggregation Router v6": ONE_INCH_V6,
             "Trader Joe LBRouter v2.1":
                 "0xb4315e873dBcf96Ffd0acd8EA43f689D8c20fB30",
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",

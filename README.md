@@ -75,7 +75,12 @@ Options:
    `allowance()` returned — a fallback/proxy can answer `allowance()`
    with 0 or garbage for an NFT contract, and hybrid ERC-404 tokens
    answer both — so the NFT approval is never hidden behind a
-   misleading `allowance()` result.
+   misleading `allowance()` result. Conversely, a pair whose logs are
+   all 4-topic is never reported as an ERC-20 row even if
+   `allowance()` answers: that answer is a fallback's 0/garbage, not
+   an allowance, and reporting it would invent a phantom approval.
+   A hybrid (ERC-404) pair shows both 3-topic and 4-topic events and
+   keeps both rows.
 
 ## Risk model
 
@@ -144,3 +149,16 @@ reports; it never revokes.
   cbBTC on Base (symbol() "cbBTC", decimals() 8) added 2026-12-07;
   a from-memory cbBTC address 2 hex chars short was caught by the
   RPC and not used.
+  1inch Aggregation Router v6 (Ethereum, BSC, Arbitrum, Polygon,
+  Base, Optimism, Avalanche — deployed code verified on all seven:
+  24,294 bytes on Ethereum/BSC/Arbitrum/Polygon, 24,151 on
+  Base/Optimism, 24,545 on Avalanche), USDe on Ethereum (symbol()
+  "USDe", decimals() 18) and wstETH on Arbitrum (symbol() "wstETH",
+  decimals() 18) added 2026-12-08; a from-memory wstETH address for
+  Optimism was 1 hex char short (odd-length hex, RPC rejected it)
+  and is not listed.
+  Fix 2026-12-08: a pair whose Approval logs are all 4-topic
+  (ERC-721) is no longer reported as an ERC-20 row when allowance()
+  answers — that answer is a fallback's 0/garbage, not an allowance;
+  hybrids (ERC-404) with both 3-topic and 4-topic events keep both
+  rows.

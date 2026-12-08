@@ -201,7 +201,7 @@ def decode_address_word(data):
 def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
     """Scan Approval + ApprovalForAll events for `owner`.
 
-    Returns (pairs, token_ids, operators):
+    Returns (pairs, token_ids, operators, erc20_pairs):
       pairs:     {(token, spender): latest block} for Approval events.
                  The token may be ERC-20 or ERC-721; the caller tells
                  them apart by probing allowance() vs getApproved().
@@ -211,6 +211,15 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
                  address are not collapsed into one row.
       operators: {(token, operator): (latest block, approved bool)}
                  for ApprovalForAll events.
+      erc20_pairs: {(token, spender)} — pairs that had at least one
+                 3-topic Approval event (the ERC-20 layout: amount
+                 in data, no tokenId topic). A pair with 4-topic
+                 logs only is an ERC-721 approval, so the caller
+                 must not report an allowance() answer for it as an
+                 ERC-20 row — a fallback can answer allowance() with
+                 0 or garbage for an NFT contract. A hybrid token
+                 (ERC-404) shows both layouts for the same pair and
+                 keeps its ERC-20 row.
 
     Adapts the chunk size down when an endpoint rejects the range
     (free public nodes typically cap eth_getLogs at 100 blocks).
@@ -220,6 +229,7 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
     pairs = {}
     token_ids = {}
     operators = {}
+    erc20_pairs = set()
     cursor = start_block
     total_chunks = max(1, (end_block - start_block) // chunk + 1)
     done = 0
@@ -269,13 +279,15 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
                         token_id = None
                     if token_id is not None:
                         token_ids.setdefault(key, {})[token_id] = block
+                else:
+                    erc20_pairs.add(key)
         done += 1
         if done % 25 == 0 or chunk_end == end_block:
             log(f"  [scan] {done}/{total_chunks} chunks, "
                 f"{len(pairs)} approval pairs and "
                 f"{len(operators)} operator approvals found so far")
         cursor = chunk_end + 1
-    return pairs, token_ids, operators
+    return pairs, token_ids, operators, erc20_pairs
 
 
 def fetch_token_meta(rpc, token, curated_symbol):
@@ -436,7 +448,7 @@ def main():
           f"ApprovalForAll events from block {start_block} "
           f"(~{approx_days:.1f} days back)")
     try:
-        pairs, token_ids, operators = scan_approval_logs(
+        pairs, token_ids, operators, erc20_pairs = scan_approval_logs(
             logs_client, owner, start_block, latest, chunk)
     except RpcError as exc:
         print(f"ERROR: log scan failed: {exc}", file=sys.stderr)
@@ -520,9 +532,18 @@ def main():
             row = fut.result()
             key = (row["token"], row["spender"])
             row["last_seen_block"] = pairs[key]
-            if row["allowance"] is not None:
-                rows.append(row)
             ids = token_ids.get(key, {})
+            if row["allowance"] is not None:
+                # A pair with 4-topic logs only is an ERC-721
+                # approval: an allowance() answer for it is a
+                # fallback's 0 or garbage, not an ERC-20 allowance,
+                # so it must not be reported as an ERC-20 row (it
+                # would show up as a phantom revoked — or live —
+                # approval for a contract that holds none). A pair
+                # that also saw a 3-topic event is a hybrid
+                # (ERC-404) and keeps its real ERC-20 row.
+                if not ids or key in erc20_pairs:
+                    rows.append(row)
             if not ids:
                 if row["allowance"] is None:
                     # allowance() answered nothing and no ERC-721
