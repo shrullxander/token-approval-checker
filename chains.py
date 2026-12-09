@@ -60,6 +60,20 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     bytes, the EIP-2535 diamond proxy, identical; the older RouterV2
     address is not listed). Not on Polygon/Avalanche: no Pendle
     Router deployment verified there.
+    Added 2026-12-09: 0x Exchange Proxy as a spender on Ethereum, BSC,
+    Arbitrum, Polygon and Base (0x docs / Zenodo top-500 list the same
+    address on all five; deployed code verified on all five — 1,229
+    bytes on Ethereum, 1,195 bytes on BSC/Arbitrum/Polygon/Base; NOT
+    on Optimism — no code at that address there, so it is not listed
+    for that chain), plus wstETH
+    (0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0 — code 6,492 bytes,
+    symbol() "wstETH", decimals() 18) and USDS
+    (0xdC035D45d973E3EC169d2276DDab16f1e407384F — code 170 bytes, the
+    UUPS proxy, symbol() "USDS", decimals() 18) on Ethereum. Two more
+    from-memory addresses were caught by verification and NOT used: a
+    0x Exchange Proxy address ending ...ba537 (no code deployed) and a
+    USDS address ending ...7EBB8 (no code deployed) — the correct ones
+    came from the 0x docs and Sky's developer docs instead.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -98,6 +112,12 @@ UNIVERSAL_ROUTER = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
 # liquidity on Pendle — RouterV4 is the current version since Apr 2024;
 # the older RouterV2 address is NOT listed).
 PENDLE_ROUTER_V4 = "0x888888888889758F76e7103c6CbF23ABbF58F946"
+# 0x Exchange Proxy, same address on Ethereum / BSC / Arbitrum /
+# Polygon / Base (0x docs, exchange proxy + deployments page; the
+# contract users approve when swapping through 0x-based aggregators).
+# NOT on Optimism: no code is deployed at this address there (verified
+# 2026-12-09), so it is not listed for that chain.
+ZEROEX = "0xDef1C0ded9bec7F1a1670819833240f027b25EfF"
 
 CHAINS = {
     "ethereum": {
@@ -126,6 +146,8 @@ CHAINS = {
             ("PEPE", "0x6982508145454Ce325dDbE47a25d4ec3d2311933"),
             ("stETH", "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84"),
             ("USDe", "0x4c9EDD5852cd905f086C759E8383e09bff1E68b3"),
+            ("wstETH", "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0"),
+            ("USDS", "0xdC035D45d973E3EC169d2276DDab16f1e407384F"),
             ("SNX", "0xC011a73ee8576Fb46F5E1c5751cA3B9Fe0af2a6F"),
         ],
         "spenders": {
@@ -140,6 +162,7 @@ CHAINS = {
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Pendle Router V4": PENDLE_ROUTER_V4,
+            "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
         },
     },
@@ -172,6 +195,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Pendle Router V4": PENDLE_ROUTER_V4,
+            "0x Exchange Proxy": ZEROEX,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
         },
     },
@@ -210,6 +234,7 @@ CHAINS = {
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Pendle Router V4": PENDLE_ROUTER_V4,
+            "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -247,6 +272,7 @@ CHAINS = {
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -283,6 +309,7 @@ CHAINS = {
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
             "Pendle Router V4": PENDLE_ROUTER_V4,
+            "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
         },
     },

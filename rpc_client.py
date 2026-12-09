@@ -90,7 +90,21 @@ class RpcClient:
         raise RpcError(f"{method} failed on all endpoints: {last_exc}")
 
     def block_number(self):
-        return int(self.call("eth_blockNumber", []), 16)
+        # BUG fixed 2026-12-09: a node can answer eth_blockNumber
+        # with a null result (syncing node) — int(None, 16) then raised
+        # an uncaught TypeError and main() died with a raw traceback,
+        # because it only catches RpcError around this call. A missing
+        # or unparseable result is now an RpcError, so the caller gets
+        # the clean "could not reach any RPC endpoint" error instead.
+        result = self.call("eth_blockNumber", [])
+        if result is None:
+            raise RpcError("eth_blockNumber returned no result")
+        try:
+            return int(result, 16)
+        except (TypeError, ValueError):
+            raise RpcError(
+                f"eth_blockNumber returned unparseable result: "
+                f"{result!r}")
 
     def eth_call(self, to, data, block="latest"):
         return self.call("eth_call", [{"to": to, "data": data}, block])

@@ -165,6 +165,23 @@ reports; it never revokes.
   Router V4 as a spender on Ethereum, BSC, Arbitrum, Base and
   Optimism (Pendle docs; deployed code verified on all five — 287
   bytes, the EIP-2535 diamond proxy, identical) added 2026-12-09.
+  0x Exchange Proxy as a spender on Ethereum, BSC, Arbitrum,
+  Polygon and Base (0x docs; deployed code verified on all five —
+  1,229 bytes on Ethereum, 1,195 bytes on the other four; NOT on
+  Optimism — no code at that address there) plus wstETH
+  (0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0 — code 6,492 bytes,
+  symbol() "wstETH", decimals() 18) and USDS
+  (0xdC035D45d973E3EC169d2276DDab16f1e407384F — code 170 bytes, the
+  UUPS proxy, symbol() "USDS", decimals() 18) on Ethereum, also
+  added 2026-12-09; two more from-memory addresses were caught by
+  verification and not used (a 0x Proxy address ending ...ba537 and
+  a USDS address ending ...7EBB8, both with no code deployed).
+  Fix 2026-12-09: RpcClient.block_number() crashed with an uncaught
+  TypeError when a node answered eth_blockNumber with a null result
+  (syncing node) — main() only catches RpcError there, so the user
+  got a raw traceback instead of the clean "could not reach any RPC
+  endpoint" error; a missing or unparseable result is now an
+  RpcError.
   Fix 2026-12-09: decode_symbol() capped ABI-encoded symbols at 64
   chars, so a token with a longer symbol decoded as UNKNOWN; the cap
   is now 256 and the ABI offset word is validated.
