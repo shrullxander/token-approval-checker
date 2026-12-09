@@ -49,6 +49,17 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     hex char short (odd-length hex — the RPC rejected it with "odd
     number of digits") and was NOT used; no Optimism wstETH address
     is listed until one is verified from a registry, not memory.
+    Added 2026-12-09: wstETH on Optimism (0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb
+    — address from Lido docs, deployed-contracts page, Optimism part;
+    code 3,296 bytes, symbol() "wstETH", decimals() 18) and wstETH on
+    Base (0xc1CBa3fCea344f92D9239c08C0568f6F2F0ee452 — same Lido docs
+    page, Base part; code 3,296 bytes, symbol() "wstETH", decimals()
+    18), plus Pendle Router V4 as a spender on Ethereum, BSC,
+    Arbitrum, Base and Optimism (Pendle docs list RouterV4 at the same
+    address on all five; deployed code verified on all five — 287
+    bytes, the EIP-2535 diamond proxy, identical; the older RouterV2
+    address is not listed). Not on Polygon/Avalanche: no Pendle
+    Router deployment verified there.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -81,6 +92,12 @@ COW_SETTLEMENT = "0x9008D19f58AAbD9eD0D60971565AA8510560ab41"
 # users approve when swapping through the Uniswap web app / wallet).
 # NOT on Avalanche: no Uniswap deployment there, same as the V3 routers.
 UNIVERSAL_ROUTER = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
+# Pendle Router V4, same address on Ethereum / BSC / Arbitrum / Base /
+# Optimism (Pendle docs, Router Overview + Deployments; the diamond
+# proxy users approve when minting/redeeming PT/YT or adding/removing
+# liquidity on Pendle — RouterV4 is the current version since Apr 2024;
+# the older RouterV2 address is NOT listed).
+PENDLE_ROUTER_V4 = "0x888888888889758F76e7103c6CbF23ABbF58F946"
 
 CHAINS = {
     "ethereum": {
@@ -122,6 +139,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
         },
     },
@@ -153,6 +171,7 @@ CHAINS = {
             "1inch v5 Router": ONE_INCH_V5,
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Pendle Router V4": PENDLE_ROUTER_V4,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
         },
     },
@@ -190,6 +209,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },
@@ -250,6 +270,7 @@ CHAINS = {
             ("USDbC", "0xD9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA"),
             ("BRETT", "0x532f27101965dd16442E59d40670FaF5eBB142E4"),
             ("cbBTC", "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33bf"),
+            ("wstETH", "0xc1CBa3fCea344f92D9239c08C0568f6F2F0ee452"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -261,6 +282,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
         },
     },
@@ -283,6 +305,7 @@ CHAINS = {
             ("OP", "0x4200000000000000000000000000000000000042"),
             ("WBTC", "0x68f180fcCe6836688e9084f035309E29Bf0A2095"),
             ("LINK", "0x350a791Bfc2C21F9Ed5d10980Dad2e2638ffa7f6"),
+            ("wstETH", "0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb"),
         ],
         "spenders": {
             "Uniswap V3 SwapRouter": V3_SWAP_ROUTER,
@@ -294,6 +317,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
     },

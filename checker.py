@@ -79,8 +79,16 @@ def decode_symbol(data):
     except ValueError:
         return None
     if len(raw) >= 64:
+        # ABI-encoded string: offset word (0x20), length word, then
+        # the UTF-8 bytes. The length used to be capped at 64, so a
+        # token with a longer symbol decoded as UNKNOWN even though
+        # the chain returned a perfectly valid symbol; the offset word
+        # is now checked too, so a 64+ byte non-string return is not
+        # misread as a symbol.
+        offset = int.from_bytes(raw[0:32], "big")
         length = int.from_bytes(raw[32:64], "big")
-        if 0 < length <= 64 and len(raw) >= 64 + length:
+        if (offset == 32 and 0 < length <= 256
+                and len(raw) >= 64 + length):
             text = raw[64:64 + length].decode("utf-8", errors="replace")
             if text.strip() and all(32 <= ord(c) < 127 for c in text):
                 return text.strip()

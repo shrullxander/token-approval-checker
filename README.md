@@ -157,6 +157,17 @@ reports; it never revokes.
   decimals() 18) added 2026-12-08; a from-memory wstETH address for
   Optimism was 1 hex char short (odd-length hex, RPC rejected it)
   and is not listed.
+  wstETH on Optimism (0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb —
+  Lido docs, Optimism part; code 3,296 bytes, symbol() "wstETH",
+  decimals() 18) and wstETH on Base
+  (0xc1CBa3fCea344f92D9239c08C0568f6F2F0ee452 — Lido docs, Base part;
+  code 3,296 bytes, symbol() "wstETH", decimals() 18) plus Pendle
+  Router V4 as a spender on Ethereum, BSC, Arbitrum, Base and
+  Optimism (Pendle docs; deployed code verified on all five — 287
+  bytes, the EIP-2535 diamond proxy, identical) added 2026-12-09.
+  Fix 2026-12-09: decode_symbol() capped ABI-encoded symbols at 64
+  chars, so a token with a longer symbol decoded as UNKNOWN; the cap
+  is now 256 and the ABI offset word is validated.
   Fix 2026-12-08: a pair whose Approval logs are all 4-topic
   (ERC-721) is no longer reported as an ERC-20 row when allowance()
   answers — that answer is a fallback's 0/garbage, not an allowance;
