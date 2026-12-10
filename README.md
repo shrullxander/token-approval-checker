@@ -185,6 +185,17 @@ reports; it never revokes.
   Fix 2026-12-09: decode_symbol() capped ABI-encoded symbols at 64
   chars, so a token with a longer symbol decoded as UNKNOWN; the cap
   is now 256 and the ABI offset word is validated.
+  Uniswap V4 PoolManager added 2026-12-10 as a spender on all seven
+  chains (addresses from the docs.eco.com V4 deployments page; V4
+  addresses differ per chain — 24,009 bytes of deployed code
+  verified on every chain, identical).
+  Fix 2026-12-10: the log-scan progress line computed its total
+  once from the initial chunk size, so after the scanner shrank the
+  chunk on a range-limit error it printed counts past the stated
+  total (mocked range-limit error, chunk 1000 -> 100 over 3000
+  blocks: the log printed "25/3 chunks" and "30/3 chunks"); the
+  total is now recomputed at log time from chunks done plus chunks
+  still needed at the current chunk size ("25/30", "30/30").
   Fix 2026-12-08: a pair whose Approval logs are all 4-topic
   (ERC-721) is no longer reported as an ERC-20 row when allowance()
   answers — that answer is a fallback's 0/garbage, not an allowance;

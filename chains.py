@@ -74,6 +74,19 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     0x Exchange Proxy address ending ...ba537 (no code deployed) and a
     USDS address ending ...7EBB8 (no code deployed) — the correct ones
     came from the 0x docs and Sky's developer docs instead.
+    Added 2026-12-10: Uniswap V4 PoolManager as a spender on all
+    seven chains (Ethereum 0x000000000004444c5dc75cB358380D2e3dE08A90,
+    BSC 0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF, Arbitrum
+    0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32, Polygon
+    0x67366782805870060151383F4BbFF9daB53e5cD6, Base
+    0x498581fF718922c3f8e6A244956aF099B2652b2b, Optimism
+    0x9a13F98Cb987694C9F086b1F5eB990EeA8264Ec3, Avalanche
+    0x06380C0e0912312B5150364B9DC4542BA0DbBc85 — addresses from the
+    docs.eco.com Uniswap V4 deployments page; V4 addresses differ
+    per chain, unlike V3. Deployed code verified on all seven —
+    24,009 bytes on every chain, identical). V4 holds all pool
+    funds in the one PoolManager contract, so V4 swaps and
+    liquidity approve tokens to it.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -112,6 +125,21 @@ UNIVERSAL_ROUTER = "0x3fC91A3afd70395Cd496C647d5a6CC9D4B2b7FAD"
 # liquidity on Pendle — RouterV4 is the current version since Apr 2024;
 # the older RouterV2 address is NOT listed).
 PENDLE_ROUTER_V4 = "0x888888888889758F76e7103c6CbF23ABbF58F946"
+# Uniswap V4 PoolManager — the singleton contract that holds all V4
+# pool funds, so V4 swaps/liquidity approve tokens to it (not to a
+# per-pool contract). Addresses are DIFFERENT per chain (not
+# deterministic like V3): docs.eco.com Uniswap V4 deployments page.
+# Deployed code verified 2026-12-10 on all seven chains below —
+# 24,009 bytes on every one, identical.
+V4_POOL_MANAGER = {
+    "ethereum": "0x000000000004444c5dc75cB358380D2e3dE08A90",
+    "bsc": "0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF",
+    "arbitrum": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "polygon": "0x67366782805870060151383F4BbFF9daB53e5cD6",
+    "base": "0x498581fF718922c3f8e6A244956aF099B2652b2b",
+    "optimism": "0x9a13F98Cb987694C9F086b1F5eB990EeA8264Ec3",
+    "avalanche": "0x06380C0e0912312B5150364B9DC4542BA0DbBc85",
+}
 # 0x Exchange Proxy, same address on Ethereum / BSC / Arbitrum /
 # Polygon / Base (0x docs, exchange proxy + deployments page; the
 # contract users approve when swapping through 0x-based aggregators).
@@ -161,6 +189,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["ethereum"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
@@ -194,6 +223,7 @@ CHAINS = {
             "1inch v5 Router": ONE_INCH_V5,
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["bsc"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
@@ -233,6 +263,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["arbitrum"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
@@ -272,6 +303,7 @@ CHAINS = {
             "QuickSwap Router": "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["polygon"],
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
@@ -308,6 +340,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["base"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
@@ -344,6 +377,7 @@ CHAINS = {
             "1inch Aggregation Router v6": ONE_INCH_V6,
             "CoW Protocol Settlement": COW_SETTLEMENT,
             "Uniswap Universal Router": UNIVERSAL_ROUTER,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["optimism"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
         },
@@ -381,6 +415,7 @@ CHAINS = {
             "OpenSea Seaport Conduit": SEAPORT_CONDUIT,
             "1inch v5 Router": ONE_INCH_V5,
             "1inch Aggregation Router v6": ONE_INCH_V6,
+            "Uniswap V4 PoolManager": V4_POOL_MANAGER["avalanche"],
             "Trader Joe LBRouter v2.1":
                 "0xb4315e873dBcf96Ffd0acd8EA43f689D8c20fB30",
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",

@@ -239,7 +239,14 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
     operators = {}
     erc20_pairs = set()
     cursor = start_block
-    total_chunks = max(1, (end_block - start_block) // chunk + 1)
+    # BUG fixed 2026-12-10: total_chunks was computed once from the
+    # initial chunk size, so after the scanner shrank the chunk on a
+    # range-limit error the progress line printed counts past the
+    # stated total — verified with a mocked range-limit error
+    # (chunk 1000 -> 100 over 3000 blocks): the log printed
+    # "25/3 chunks" and "30/3 chunks". The total is now recomputed
+    # at log time from the chunks already done plus the chunks still
+    # needed at the current chunk size, so it stays truthful.
     done = 0
     while cursor <= end_block:
         chunk_end = min(cursor + chunk - 1, end_block)
@@ -291,7 +298,9 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
                     erc20_pairs.add(key)
         done += 1
         if done % 25 == 0 or chunk_end == end_block:
-            log(f"  [scan] {done}/{total_chunks} chunks, "
+            remaining = (0 if chunk_end >= end_block else
+                         (end_block - chunk_end + chunk - 1) // chunk)
+            log(f"  [scan] {done}/{done + remaining} chunks, "
                 f"{len(pairs)} approval pairs and "
                 f"{len(operators)} operator approvals found so far")
         cursor = chunk_end + 1
