@@ -196,6 +196,16 @@ reports; it never revokes.
   blocks: the log printed "25/3 chunks" and "30/3 chunks"); the
   total is now recomputed at log time from chunks done plus chunks
   still needed at the current chunk size ("25/30", "30/30").
+  Balancer V2 Vault added 2026-12-11 as a spender on all seven
+  chains (same address on every chain — docs.eco.com, Coinbase
+  Balancer plugin docs, balancer-subgraph-v2; deployed code
+  verified on all seven, 24,512 bytes each; a from-memory address
+  1 hex char short was caught by the RPC and not used).
+  Fix 2026-12-11: four curated token labels no longer matched
+  on-chain symbol() (Polygon USDT is now "USDT0" and WMATIC is now
+  "WPOL" after the USDT0 / MATIC→POL migrations; BSC CAKE's symbol
+  is "Cake" and Arbitrum GMX's is "GMx"); the labels now match
+  symbol() again.
   Fix 2026-12-08: a pair whose Approval logs are all 4-topic
   (ERC-721) is no longer reported as an ERC-20 row when allowance()
   answers — that answer is a fallback's 0/garbage, not an allowance;

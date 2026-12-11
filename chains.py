@@ -87,6 +87,30 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     24,009 bytes on every chain, identical). V4 holds all pool
     funds in the one PoolManager contract, so V4 swaps and
     liquidity approve tokens to it.
+    Added 2026-12-11: Balancer V2 Vault as a spender on all seven
+    chains (same address on every chain — docs.eco.com deployments
+    pages, Coinbase Balancer plugin docs, balancer-subgraph-v2
+    network config; deployed code verified on all seven — 24,512
+    bytes on every chain, bytecode hashes differ per chain because
+    constructor args such as the WETH address are embedded, as with
+    1inch v6). A from-memory Vault address was 1 hex char short
+    (39 chars, odd-length hex — the RPC rejected it) and was NOT
+    used; the correct address came from the docs. V2 is legacy
+    (Balancer v3 exists and v2 was hit by the Nov 2025 Composable
+    Stable Pool exploit), but the Vault still holds live approvals,
+    so it belongs in the curated list.
+    Fixed 2026-12-11: four curated token labels no longer matched
+    what symbol() returns on-chain (labels are the fallback when a
+    symbol() call fails, and the repo convention is that they match
+    on-chain): on Polygon, USDT is now "USDT0" (Tether's USDT0
+    migration — symbol() "USDT0", decimals 6) and WMATIC is now
+    "WPOL" (MATIC→POL migration — symbol() "WPOL", decimals 18);
+    on BSC, CAKE's on-chain symbol is "Cake", and on Arbitrum,
+    GMX's is "GMx" (both verified via symbol() + decimals()).
+    Arbitrum USDT was also probed: its symbol() returns the
+    7-byte stylised "USD₮0" (the ₮ is U+20AE, a stylised T), which
+    decode_symbol() deliberately rejects as non-ASCII, so the tool
+    keeps the readable curated fallback "USDT" there — no change.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -146,6 +170,19 @@ V4_POOL_MANAGER = {
 # NOT on Optimism: no code is deployed at this address there (verified
 # 2026-12-09), so it is not listed for that chain.
 ZEROEX = "0xDef1C0ded9bec7F1a1670819833240f027b25EfF"
+# Balancer V2 Vault, same address on Ethereum / BSC / Arbitrum /
+# Polygon / Base / Optimism / Avalanche (docs.eco.com deployments
+# pages, Coinbase Balancer plugin docs, balancer-subgraph-v2 network
+# config; the single Vault holds every V2 pool's funds, so swaps and
+# liquidity joins/exits approve tokens to it directly — plain ERC-20
+# allowance, no Permit2). Deployed code verified 2026-12-11 on all
+# seven chains — 24,512 bytes on every one (bytecode hashes differ
+# per chain, as with 1inch v6: constructor args such as the WETH
+# address are embedded). A from-memory address for the Vault was 1
+# hex char short (39 chars, odd-length hex — the RPC rejected it
+# with "cannot unmarshal hex string of odd length") and was NOT
+# used; the correct address came from the docs linked above.
+BALANCER_VAULT = "0xBA12222222228d8Ba445958a75a0704d566BF2C8"
 
 CHAINS = {
     "ethereum": {
@@ -193,6 +230,7 @@ CHAINS = {
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "bsc": {
@@ -210,7 +248,7 @@ CHAINS = {
             ("USDT", "0x55d398326f99059fF775485246999027B3197955"),
             ("USDC", "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"),
             ("WBNB", "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c"),
-            ("CAKE", "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"),
+            ("Cake", "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82"),
             ("ETH", "0x2170Ed0880ac9A755fd29B2688956BD959F933F8"),
             ("BTCB", "0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c"),
             ("ADA", "0x3EE2200Efb3400fAbB9AacF31297cBdD1d435D47"),
@@ -227,6 +265,7 @@ CHAINS = {
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "arbitrum": {
@@ -249,7 +288,7 @@ CHAINS = {
             ("DAI", "0xDA10009cBd5D07dd0CeCc66161FC93D7c9000da1"),
             ("LINK", "0xf97f4df75117a78c1a5a0dbb814af92458539fb4"),
             ("UNI", "0xfa7f8980b0f1e64a2062791cc3b0871572f1f7f0"),
-            ("GMX", "0xcef8a7008310a15b1b1489d88b0e6fe51329b05a"),
+            ("GMx", "0xcef8a7008310a15b1b1489d88b0e6fe51329b05a"),
             ("MAGIC", "0x2c852d3334188be136bfc540ef2bb8c37b590bad"),
             ("wstETH", "0x5979D7b546E38E414F7E9822514be443A4800529"),
         ],
@@ -267,6 +306,7 @@ CHAINS = {
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "polygon": {
@@ -282,9 +322,9 @@ CHAINS = {
         "logs_chunk": 100,
         "tokens": [
             ("USDC", "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"),
-            ("USDT", "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"),
+            ("USDT0", "0xc2132D05D31c914a87C6611C10748AEb04B58e8F"),
             ("WETH", "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619"),
-            ("WMATIC", "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270"),
+            ("WPOL", "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270"),
             ("DAI", "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063"),
             ("WBTC", "0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6"),
             ("LINK", "0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39"),
@@ -306,6 +346,7 @@ CHAINS = {
             "Uniswap V4 PoolManager": V4_POOL_MANAGER["polygon"],
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "base": {
@@ -344,6 +385,7 @@ CHAINS = {
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "optimism": {
@@ -380,6 +422,7 @@ CHAINS = {
             "Uniswap V4 PoolManager": V4_POOL_MANAGER["optimism"],
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
     "avalanche": {
@@ -421,6 +464,7 @@ CHAINS = {
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Pangolin Router":
                 "0xE54Ca86531e17Ef3616d22Ca28b0D458b6C89106",
+            "Balancer V2 Vault": BALANCER_VAULT,
         },
     },
 }
