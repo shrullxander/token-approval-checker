@@ -111,6 +111,15 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     7-byte stylised "USD₮0" (the ₮ is U+20AE, a stylised T), which
     decode_symbol() deliberately rejects as non-ASCII, so the tool
     keeps the readable curated fallback "USDT" there — no change.
+    Added 2026-12-12: LI.FI Diamond as a spender on all seven
+    chains (same address on every chain — docs.li.fi Permit &
+    Permit2 Approval Flow page lists the Diamond at this address
+    for most EVM chains and states the classic approve() flow
+    approves tokens to the Diamond; deployed code verified on all
+    seven — 5,176 bytes on every chain, bytecode identical except
+    on Base, where the hash differs at the same size). LI.FI is a
+    bridge/DEX aggregator, so bridging or swapping through it
+    leaves a standing approval to the Diamond.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -183,6 +192,14 @@ ZEROEX = "0xDef1C0ded9bec7F1a1670819833240f027b25EfF"
 # with "cannot unmarshal hex string of odd length") and was NOT
 # used; the correct address came from the docs linked above.
 BALANCER_VAULT = "0xBA12222222228d8Ba445958a75a0704d566BF2C8"
+# LI.FI Diamond, same address on Ethereum / BSC / Arbitrum / Polygon /
+# Base / Optimism / Avalanche (docs.li.fi, Permit & Permit2 Approval
+# Flow: the classic approve() flow approves tokens to the Diamond;
+# the bridge/DEX aggregator contract users approve when bridging or
+# swapping through LI.FI). Deployed code verified 2026-12-12 on all
+# seven chains — 5,176 bytes on every one (bytecode identical except
+# on Base, where the hash differs at the same size).
+LIFI_DIAMOND = "0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE"
 
 CHAINS = {
     "ethereum": {
@@ -231,6 +248,7 @@ CHAINS = {
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "bsc": {
@@ -266,6 +284,7 @@ CHAINS = {
             "0x Exchange Proxy": ZEROEX,
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "arbitrum": {
@@ -307,6 +326,7 @@ CHAINS = {
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "polygon": {
@@ -347,6 +367,7 @@ CHAINS = {
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "base": {
@@ -386,6 +407,7 @@ CHAINS = {
             "0x Exchange Proxy": ZEROEX,
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "optimism": {
@@ -423,6 +445,7 @@ CHAINS = {
             "Pendle Router V4": PENDLE_ROUTER_V4,
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
     "avalanche": {
@@ -465,6 +488,7 @@ CHAINS = {
             "Pangolin Router":
                 "0xE54Ca86531e17Ef3616d22Ca28b0D458b6C89106",
             "Balancer V2 Vault": BALANCER_VAULT,
+            "LI.FI Diamond": LIFI_DIAMOND,
         },
     },
 }

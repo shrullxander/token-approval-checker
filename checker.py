@@ -39,7 +39,11 @@ GET_APPROVED_SELECTOR = "0x081812fc"  # getApproved(uint256) — ERC-721
 IS_APPROVED_FOR_ALL_SELECTOR = "0xe985e9c5"  # isApprovedForAll(address,address)
 SYMBOL_SELECTOR = "0x95d89b41"      # symbol()
 DECIMALS_SELECTOR = "0x313ce567"    # decimals()
-ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}$")
+# \Z, not $: $ also matches just before a trailing newline, so an
+# address pasted with a trailing "\n" used to pass validation and
+# then produce a 67-char topic / malformed calldata downstream
+# instead of the clean "--address must be a 0x address" error.
+ADDRESS_RE = re.compile(r"^0x[0-9a-fA-F]{40}\Z")
 
 # Approvals are usually set to type(uint256).max and then partially spent,
 # leaving an allowance a little below the max. No real token supply comes

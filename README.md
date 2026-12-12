@@ -206,6 +206,16 @@ reports; it never revokes.
   "WPOL" after the USDT0 / MATIC→POL migrations; BSC CAKE's symbol
   is "Cake" and Arbitrum GMX's is "GMx"); the labels now match
   symbol() again.
+  LI.FI Diamond added 2026-12-12 as a spender on all seven chains
+  (same address on every chain — docs.li.fi states the classic
+  approve() flow approves tokens to the Diamond; deployed code
+  verified on all seven, 5,176 bytes each, bytecode identical
+  except on Base where the hash differs at the same size).
+  Fix 2026-12-12: an --address with a trailing newline passed
+  validation (the regex used $, which also matches just before a
+  final newline) and then produced a malformed 67-char topic /
+  calldata downstream instead of the clean validation error; the
+  pattern now ends with \Z.
   Fix 2026-12-08: a pair whose Approval logs are all 4-topic
   (ERC-721) is no longer reported as an ERC-20 row when allowance()
   answers — that answer is a fallback's 0/garbage, not an allowance;
