@@ -211,6 +211,57 @@ reports; it never revokes.
   approve() flow approves tokens to the Diamond; deployed code
   verified on all seven, 5,176 bytes each, bytecode identical
   except on Base where the hash differs at the same size).
+  CoW Protocol GPv2VaultRelayer
+  (0xC92E8bdf79f0507f65a392b0ab4667716BFE0110) added 2026-12-13 as
+  a spender on all seven chains (same address on every chain;
+  deployed code verified on all seven, 4,590 bytes each, bytecode
+  identical). The VaultRelayer is the contract CoW traders
+  actually approve() — GPv2Settlement pulls the sell token through
+  it — so the standing allowance from a CoW Swap sits there and
+  the curated check previously missed it. From-memory candidate
+  addresses for KyberSwap MetaAggregationRouterV2, Odos Router V2,
+  a SushiSwap RouteProcessor and an Across SpokePool were probed
+  the same day, held no code on any chain, and were not used.
+  Curated coverage after this addition (tokens / spenders):
+  Ethereum 17/17, BSC 7/14, Arbitrum 11/16, Polygon 10/16,
+  Base 9/16, Optimism 8/15, Avalanche 9/12.
+  KyberSwap MetaAggregationRouterV2
+  (0x6131B5fae19EA4f9D964eAc0408E4408b66337b5 — same address on
+  all seven chains per Kyber's docs; deployed code verified on
+  all seven, 18,652 bytes except 18,312 on Base; the variant
+  probed and rejected 2026-12-13 was a wrong from-memory address),
+  Velora (ParaSwap) Augustus V6.2
+  (0x6A000F20005980200259B80c5102003040001068 — same address on
+  all seven chains, the router itself is the approval spender for
+  market swaps; deployed code verified on all seven, 24,562 bytes
+  except 23,957 on Avalanche) and Morpho Blue (singleton lending
+  contract; addresses from Morpho's docs and different per chain
+  except Ethereum/Base, which share
+  0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb; deployed code
+  verified on all seven, 15,623 bytes on Ethereum/Base and 15,582
+  on BSC/Arbitrum/Polygon/Optimism/Avalanche, `owner()` answering
+  on each) added 2026-12-14 as spenders on all seven chains. The
+  Ethereum/Base Morpho address was probed on the other chains and
+  not used there: no code on Arbitrum/Polygon/Optimism/Avalanche,
+  and on BSC it holds code whose `owner()` is not the Morpho DAO
+  Safe — a lookalike at the famous address, not the official BSC
+  deployment, so it is not listed for BSC.
+  Curated coverage after this addition (tokens / spenders):
+  Ethereum 17/20, BSC 7/17, Arbitrum 11/19, Polygon 10/19,
+  Base 9/19, Optimism 8/18, Avalanche 9/15.
+  Fix 2026-12-14: an `eth_getLogs` chunk answered with a null
+  result (syncing node) was silently treated as "no approvals in
+  this chunk", so a wallet could be reported clean on the word
+  of a node that never answered; a null/non-list result is now an
+  error and the scan reports its failure instead of a false
+  all-clear.
+  Fix 2026-12-13: decode_symbol()'s bytes32 path skipped the
+  printable-ASCII check its ABI-string path applies, so a token
+  whose symbol() returned a bytes32 containing ESC/newline/DEL
+  bytes had them printed verbatim into the report (ANSI escapes
+  could overwrite terminal lines, a newline could forge an extra
+  approval row); both paths now apply the same check and such a
+  symbol falls back to the curated label / UNKNOWN.
   Fix 2026-12-12: an --address with a trailing newline passed
   validation (the regex used $, which also matches just before a
   final newline) and then produced a malformed 67-char topic /

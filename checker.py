@@ -97,8 +97,19 @@ def decode_symbol(data):
             if text.strip() and all(32 <= ord(c) < 127 for c in text):
                 return text.strip()
     if len(raw) == 32:
+        # bytes32 symbol (old tokens like MKR). This path used to
+        # skip the printable-ASCII check the ABI-string path above
+        # applies, so a token whose symbol() returned a bytes32
+        # containing ESC/newline/DEL had those control bytes printed
+        # verbatim into the report — ANSI escapes could recolour or
+        # overwrite terminal lines and a newline could forge an
+        # extra approval row (verified: a bytes32
+        # "\x1b[31mEVIL\nFAKE ROW\x1b[0m" decoded and returned
+        # as-is, while the same symbol ABI-encoded was rejected).
+        # A symbol is untrusted contract output; apply the same
+        # check so it falls back to the curated label / UNKNOWN.
         text = raw.rstrip(b"\x00").decode("utf-8", errors="replace")
-        if text.strip():
+        if text.strip() and all(32 <= ord(c) < 127 for c in text):
             return text.strip()
     return None
 
@@ -268,7 +279,21 @@ def scan_approval_logs(logs_client, owner, start_block, end_block, chunk):
                     f"chunk={chunk}")
                 continue
             raise
-        for entry in logs or []:
+        if not isinstance(logs, list):
+            # A node can answer eth_getLogs with a null result
+            # (syncing node — the same failure block_number() guards
+            # against). This used to fall through `logs or []`, so
+            # the chunk silently counted as "no approvals" and a
+            # wallet could be reported clean on the word of a node
+            # that never answered (verified with a mocked null
+            # result: the scan returned zero pairs, no error). A
+            # missing/non-list result is an RpcError instead, so
+            # main() reports the failed scan rather than a false
+            # all-clear.
+            raise RpcError(
+                f"eth_getLogs returned no result for blocks "
+                f"{cursor}-{chunk_end} (null/non-list response)")
+        for entry in logs:
             entry_topics = entry.get("topics", [])
             if len(entry_topics) < 3:
                 continue

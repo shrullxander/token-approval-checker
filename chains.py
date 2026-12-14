@@ -120,6 +120,43 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     on Base, where the hash differs at the same size). LI.FI is a
     bridge/DEX aggregator, so bridging or swapping through it
     leaves a standing approval to the Diamond.
+    Added 2026-12-13: CoW Protocol GPv2VaultRelayer as a spender on
+    all seven chains (same address on every chain; deployed code
+    verified on all seven — 4,590 bytes on every one, bytecode
+    identical). The VaultRelayer, not GPv2Settlement, is the
+    contract CoW traders actually approve(): the settlement
+    contract pulls the sell token through it, so a CoW Swap
+    approval sits on the VaultRelayer and was previously missed by
+    the curated check (the Settlement entry alone never matched
+    it). From-memory candidate addresses probed the same day and
+    NOT used (no code deployed on any of the seven chains):
+    KyberSwap MetaAggregationRouterV2, Odos Router V2, a SushiSwap
+    RouteProcessor and an Across SpokePool guess — all four were
+    wrong from memory, which is why every address here is verified
+    on-chain before it is listed.
+    Added 2026-12-14: KyberSwap MetaAggregationRouterV2, Velora
+    (ParaSwap) Augustus V6.2 and Morpho Blue as spenders on all
+    seven chains. KyberSwap (same address on every chain — Kyber
+    docs / Coinbase KyberSwap plugin docs state the aggregator
+    router shares one address and users approve it; deployed code
+    verified on all seven — 18,652 bytes, except 18,312 on Base).
+    The address probed and rejected on 2026-12-13 was a wrong
+    from-memory variant; this one came from the docs. Velora
+    Augustus V6.2 (same address on every chain; the router itself
+    is the approval spender for market swaps; deployed code
+    verified on all seven — 24,562 bytes, except 23,957 on
+    Avalanche). Morpho Blue (the singleton lending contract users
+    approve when supplying/repaying; addresses from the Morpho
+    docs addresses page and DIFFER per chain except
+    Ethereum/Base, which share one; deployed code verified on
+    all seven — 15,623 bytes on Ethereum/Base, 15,582 on the
+    other five, owner() answering on each). The Ethereum/Base
+    Morpho address was also probed on the other chains and NOT
+    used there: no code on Arbitrum/Polygon/Optimism/Avalanche,
+    and on BSC it holds 15,623 bytes of code whose owner() is not
+    the Morpho DAO Safe — a lookalike deployment at the famous
+    address, not the official BSC Morpho, so code presence alone
+    was not treated as identity.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -147,6 +184,17 @@ ONE_INCH_V6 = "0x111111125421cA6dc452d289314280a0f8842A65"
 # Base / Optimism / Polygon (CoW Protocol docs, contracts page; the
 # settlement contract users approve when trading on CoW Swap).
 COW_SETTLEMENT = "0x9008D19f58AAbD9eD0D60971565AA8510560ab41"
+# CoW Protocol GPv2VaultRelayer, same address on Ethereum / BSC /
+# Arbitrum / Polygon / Base / Optimism / Avalanche. This is the
+# contract CoW traders actually approve(): GPv2Settlement pulls the
+# sell token through the VaultRelayer, so the standing allowance
+# from a CoW Swap sits here, not on the Settlement contract.
+# Deployed code verified 2026-12-13 on all seven chains — 4,590
+# bytes on every one, bytecode identical. (GPv2Settlement code is
+# also present on BSC/Avalanche at the usual address, 16,165 bytes,
+# but it stays unlisted there: the curated entry that matters for
+# approvals is the VaultRelayer.)
+COW_VAULT_RELAYER = "0xC92E8bdf79f0507f65a392b0ab4667716BFE0110"
 # Uniswap Universal Router, same address on Ethereum / BSC / Arbitrum /
 # Base / Optimism / Polygon (Uniswap docs, deployments page; the router
 # users approve when swapping through the Uniswap web app / wallet).
@@ -200,6 +248,47 @@ BALANCER_VAULT = "0xBA12222222228d8Ba445958a75a0704d566BF2C8"
 # seven chains — 5,176 bytes on every one (bytecode identical except
 # on Base, where the hash differs at the same size).
 LIFI_DIAMOND = "0x1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE"
+# KyberSwap MetaAggregationRouterV2, same address on Ethereum / BSC /
+# Arbitrum / Polygon / Base / Optimism / Avalanche (Kyber docs,
+# aggregator contracts page: all aggregator contracts share the same
+# address on every supported chain, and the route-build response's
+# routerAddress is the contract users approve). Deployed code
+# verified 2026-12-14 on all seven — 18,652 bytes, except 18,312
+# on Base (bytecode hashes differ per chain, constructor args such
+# as the wrapped-native token are embedded). A wrong from-memory
+# variant of this address was probed 2026-12-13, held no code, and
+# was not used; this address came from the docs.
+KYBER_ROUTER_V2 = "0x6131B5fae19EA4f9D964eAc0408E4408b66337b5"
+# Velora (formerly ParaSwap) Augustus V6.2, same address on
+# Ethereum / BSC / Arbitrum / Polygon / Base / Optimism /
+# Avalanche. For market swaps the Augustus V6.2 router itself is
+# the direct approval spender (not a separate transfer proxy).
+# Deployed code verified 2026-12-14 on all seven — 24,562 bytes,
+# except 23,957 on Avalanche (hashes differ per chain).
+VELORA_AUGUSTUS_V62 = "0x6A000F20005980200259B80c5102003040001068"
+# Morpho Blue — the singleton lending contract holding every
+# isolated market, so supplying, supplying collateral or repaying
+# approves the loan/collateral token to it directly. Addresses
+# DIFFER per chain (Morpho docs, contract addresses page), except
+# Ethereum and Base, which share one. Deployed code verified
+# 2026-12-14 on all seven — 15,623 bytes on Ethereum/Base, 15,582
+# on BSC/Arbitrum/Polygon/Optimism/Avalanche, owner() answering on
+# each (BSC owner is the Morpho DAO Safe from the docs). WARNING:
+# the Ethereum/Base address also holds code on BSC (15,623 bytes)
+# but its owner() there is not the Morpho DAO Safe and the docs
+# list a different BSC address — that BSC contract is a lookalike
+# at the famous address and is deliberately NOT listed; on
+# Arbitrum/Polygon/Optimism/Avalanche the Ethereum address holds
+# no code at all.
+MORPHO_BLUE = {
+    "ethereum": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "bsc": "0x01b0Bd309AA75547f7a37Ad7B1219A898E67a83a",
+    "arbitrum": "0x6c247b1F6182318877311737BaC0844bAa518F5e",
+    "polygon": "0x1bF0c2541F820E775182832f06c0B7Fc27A25f67",
+    "base": "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb",
+    "optimism": "0xce95AfbB8EA029495c66020883F87aaE8864AF92",
+    "avalanche": "0x895383274303AA19fe978AFB4Ac55C7f094f982C",
+}
 
 CHAINS = {
     "ethereum": {
@@ -249,6 +338,10 @@ CHAINS = {
             "Aave V3 Pool": "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["ethereum"],
         },
     },
     "bsc": {
@@ -285,6 +378,10 @@ CHAINS = {
             "Venus Comptroller": "0xfD36E2c2a6789Db23113685031d7F16329158384",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["bsc"],
         },
     },
     "arbitrum": {
@@ -327,6 +424,10 @@ CHAINS = {
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["arbitrum"],
         },
     },
     "polygon": {
@@ -368,6 +469,10 @@ CHAINS = {
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["polygon"],
         },
     },
     "base": {
@@ -408,6 +513,10 @@ CHAINS = {
             "Aave V3 Pool": "0xA238Dd80C259a72e81d7e4664a9801593F98d1c5",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["base"],
         },
     },
     "optimism": {
@@ -446,6 +555,10 @@ CHAINS = {
             "Aave V3 Pool": "0x794a61358D6845594F94dc1DB02A252b5b4814aD",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["optimism"],
         },
     },
     "avalanche": {
@@ -489,6 +602,10 @@ CHAINS = {
                 "0xE54Ca86531e17Ef3616d22Ca28b0D458b6C89106",
             "Balancer V2 Vault": BALANCER_VAULT,
             "LI.FI Diamond": LIFI_DIAMOND,
+            "CoW Protocol VaultRelayer": COW_VAULT_RELAYER,
+            "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
+            "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
+            "Morpho Blue": MORPHO_BLUE["avalanche"],
         },
     },
 }
