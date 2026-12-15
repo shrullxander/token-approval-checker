@@ -49,14 +49,25 @@ class RpcClient:
         resp = requests.post(url, json=payload, timeout=self.timeout)
         resp.raise_for_status()
         data = resp.json()
-        if "error" in data:
+        # BUG fixed 2026-12-15: some nodes answer with an explicit
+        # "error": null alongside the result. The old `"error" in
+        # data` check then called None.get(...) and every call to
+        # such a node failed (verified with a mocked response:
+        # {"result": "0x123", "error": null} raised RpcError
+        # "'NoneType' object has no attribute 'get'" instead of
+        # returning the result). Only a truthy error is an error,
+        # and a non-dict error value is reported as-is.
+        if isinstance(data, dict) and data.get("error"):
             err = data["error"]
-            msg = err.get("message", str(err))
+            msg = (err.get("message", str(err))
+                   if isinstance(err, dict) else str(err))
             limit = None
             m = RANGE_LIMIT_RE.search(msg)
             if m:
                 limit = int(m.group(1))
             raise RpcError(msg, range_limit=limit)
+        if not isinstance(data, dict):
+            raise RpcError(f"malformed JSON-RPC response: {data!r}")
         return data.get("result")
 
     def call(self, method, params, request_id=1):

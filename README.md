@@ -249,6 +249,34 @@ reports; it never revokes.
   Curated coverage after this addition (tokens / spenders):
   Ethereum 17/20, BSC 7/17, Arbitrum 11/19, Polygon 10/19,
   Base 9/19, Optimism 8/18, Avalanche 9/15.
+  Curve Router NG added 2026-12-15 as a spender on all seven
+  chains (addresses from Curve's official deployments.json;
+  deployed code verified on all seven with `version()` answering
+  on each — 1.2.0 on Ethereum, 15,254 bytes; 1.1.0 on the other
+  six, 12,586 bytes on BSC/Arbitrum/Base, 13,572 on
+  Polygon/Avalanche, 13,338 on Optimism; Polygon, Optimism and
+  Avalanche share one address), plus the older Ethereum Router
+  NG v1.1 (`version()` "1.1.0", 15,552 bytes) where older Curve
+  approvals still sit. Across SpokePool added the same day on
+  Ethereum, Arbitrum, Polygon, Base and Optimism (per-chain UUPS
+  proxy users approve when bridging through Across; deployed
+  code verified on all five, 680 bytes and bytecode identical,
+  `owner()` on Ethereum is the Across HubPool; NOT on
+  BSC/Avalanche — the Ethereum address holds no code there).
+  Aerodrome Router on Base (23,581 bytes) and Velodrome V2
+  Router on Optimism (24,479 bytes) also added 2026-12-15 —
+  each chain's main ve(3,3) DEX router; each holds no code on
+  the other's chain, so each is listed only on its own.
+  Curated coverage after this addition (tokens / spenders):
+  Ethereum 17/23, BSC 7/18, Arbitrum 11/21, Polygon 10/21,
+  Base 9/22, Optimism 8/21, Avalanche 9/16.
+  Fix 2026-12-15: a node answering with an explicit
+  `"error": null` alongside its result made every call to it
+  fail (`None.get(...)` in the response parser — verified with
+  a mocked `{"result": "0x123", "error": null}` response);
+  only a truthy error is now treated as an error, and a
+  non-dict error value or non-dict response is reported
+  cleanly instead of crashing the parser.
   Fix 2026-12-14: an `eth_getLogs` chunk answered with a null
   result (syncing node) was silently treated as "no approvals in
   this chunk", so a wallet could be reported clean on the word

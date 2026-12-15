@@ -157,6 +157,33 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     the Morpho DAO Safe — a lookalike deployment at the famous
     address, not the official BSC Morpho, so code presence alone
     was not treated as identity.
+    Added 2026-12-15: Curve Router NG as a spender on all seven
+    chains (addresses from Curve's official deployments.json —
+    "router-v2" on Ethereum, "router" elsewhere; deployed code
+    verified on all seven and version() answering on each:
+    1.2.0 on Ethereum, 15,254 bytes; 1.1.0 on the other six —
+    12,586 bytes on BSC/Arbitrum/Base, 13,572 on
+    Polygon/Avalanche, 13,338 on Optimism; Polygon, Optimism
+    and Avalanche share one address), plus the older Ethereum
+    Router NG v1.1 (version() "1.1.0", 15,552 bytes) since older
+    Curve approvals still sit on it. Across SpokePool as a
+    spender on Ethereum, Arbitrum, Polygon, Base and Optimism
+    (per-chain addresses; the UUPS proxy users approve when
+    bridging through Across — deployed code verified on all
+    five, 680 bytes and bytecode identical on every one, and
+    owner() on Ethereum is the Across HubPool). NOT on
+    BSC/Avalanche: the Ethereum SpokePool address holds no code
+    on either, so nothing is listed there until an official
+    deployment is verified. Aerodrome Router on Base (the
+    chain's main ve(3,3) DEX router users approve for swaps and
+    liquidity; deployed code verified, 23,581 bytes) and
+    Velodrome V2 Router on Optimism (same role there; deployed
+    code verified, 24,479 bytes). Each was also probed on the
+    other's chain and holds no code there, so each is listed
+    only on its own chain. (A presumed Velodrome Router address
+    from memory held no code when probed on 2026-12-04; this
+    one came from the velodrome-finance/contracts deployment
+    addresses.)
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -289,6 +316,58 @@ MORPHO_BLUE = {
     "optimism": "0xce95AfbB8EA029495c66020883F87aaE8864AF92",
     "avalanche": "0x895383274303AA19fe978AFB4Ac55C7f094f982C",
 }
+# Curve Router NG — the router users approve when swapping through
+# Curve's frontend (multi-pool routes pull the input token through
+# it). Addresses from Curve's official deployments.json
+# (docs.curve.finance): "router-v2" on Ethereum, "router" on the
+# other chains; they DIFFER per chain except Polygon / Optimism /
+# Avalanche, which share one. Deployed code verified 2026-12-15 on
+# all seven, with version() answering on each — 1.2.0 on Ethereum
+# (15,254 bytes), 1.1.0 on BSC/Arbitrum/Base (12,586 bytes),
+# Polygon/Avalanche (13,572 bytes) and Optimism (13,338 bytes).
+CURVE_ROUTER_NG = {
+    "ethereum": "0x45312ea0eFf7E09C83CBE249fa1d7598c4C8cd4e",
+    "bsc": "0xA72C85C258A81761433B4e8da60505Fe3Dd551CC",
+    "arbitrum": "0x2191718CD32d02B8E60BAdFFeA33E4B5DD9A0A0D",
+    "polygon": "0x0DCDED3545D565bA3B19E683431381007245d983",
+    "base": "0x4f37A9d177470499A2dD084621020b023fcffc1F",
+    "optimism": "0x0DCDED3545D565bA3B19E683431381007245d983",
+    "avalanche": "0x0DCDED3545D565bA3B19E683431381007245d983",
+}
+# Older Curve Router NG v1.1 on Ethereum (deployments.json
+# "router-v1"; version() "1.1.0", 15,552 bytes verified
+# 2026-12-15). Superseded by the v1.2 router above, but standing
+# approvals from earlier Curve swaps still sit on it.
+CURVE_ROUTER_NG_V1_ETH = "0x16C6521Dff6baB339122a0FE25a9116693265353"
+# Across SpokePool — the per-chain UUPS proxy users approve when
+# depositing into the Across bridge (the deposit pulls the input
+# token through it). Addresses DIFFER per chain. Deployed code
+# verified 2026-12-15 on Ethereum / Arbitrum / Polygon / Base /
+# Optimism — 680 bytes, bytecode identical on all five, and
+# owner() on Ethereum is the Across HubPool
+# (0xc186fa914353c44b2e33ebe05f21846f1048beda). NOT on
+# BSC/Avalanche: the Ethereum address holds no code on either
+# (probed 2026-12-15), so nothing is listed there.
+ACROSS_SPOKE_POOL = {
+    "ethereum": "0x5c7bcd6e7de5423a257d81b442095a1a6ced35c5",
+    "arbitrum": "0xe35e9842fceaca96570b734083f4a58e8f7c5f2a",
+    "polygon": "0x9295ee1d8c5b022be115a2ad3c30c72e34e7f096",
+    "base": "0x09aea4b2242abc8bb4bb78d537a67a245a7bec64",
+    "optimism": "0x6f26bf09b1c792e3228e5467807a900a503c0281",
+}
+# Aerodrome Router (Base only) — Base's main ve(3,3) DEX; swaps
+# and liquidity adds approve tokens to this router (Coinbase
+# Aerodrome plugin docs / aerodrome-finance/contracts). Deployed
+# code verified 2026-12-15 — 23,581 bytes. No code at this
+# address on Optimism (probed the same day).
+AERODROME_ROUTER = "0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E43"
+# Velodrome V2 Router (Optimism only) — Optimism's main ve(3,3)
+# DEX, same role as Aerodrome on Base (velodrome-finance/contracts
+# deployment-addresses/optimism.json). Deployed code verified
+# 2026-12-15 — 24,479 bytes. No code at this address on Base
+# (probed the same day). A presumed Velodrome Router address from
+# memory held no code when probed on 2026-12-04 and was not used.
+VELODROME_ROUTER = "0xa062aE8A9c5e11aaA026fc2670B0D65cCc8B2858"
 
 CHAINS = {
     "ethereum": {
@@ -342,6 +421,9 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["ethereum"],
+            "Curve Router NG": CURVE_ROUTER_NG["ethereum"],
+            "Curve Router NG v1.1": CURVE_ROUTER_NG_V1_ETH,
+            "Across SpokePool": ACROSS_SPOKE_POOL["ethereum"],
         },
     },
     "bsc": {
@@ -382,6 +464,7 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["bsc"],
+            "Curve Router NG": CURVE_ROUTER_NG["bsc"],
         },
     },
     "arbitrum": {
@@ -428,6 +511,8 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["arbitrum"],
+            "Curve Router NG": CURVE_ROUTER_NG["arbitrum"],
+            "Across SpokePool": ACROSS_SPOKE_POOL["arbitrum"],
         },
     },
     "polygon": {
@@ -473,6 +558,8 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["polygon"],
+            "Curve Router NG": CURVE_ROUTER_NG["polygon"],
+            "Across SpokePool": ACROSS_SPOKE_POOL["polygon"],
         },
     },
     "base": {
@@ -517,6 +604,9 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["base"],
+            "Curve Router NG": CURVE_ROUTER_NG["base"],
+            "Across SpokePool": ACROSS_SPOKE_POOL["base"],
+            "Aerodrome Router": AERODROME_ROUTER,
         },
     },
     "optimism": {
@@ -559,6 +649,9 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["optimism"],
+            "Curve Router NG": CURVE_ROUTER_NG["optimism"],
+            "Across SpokePool": ACROSS_SPOKE_POOL["optimism"],
+            "Velodrome V2 Router": VELODROME_ROUTER,
         },
     },
     "avalanche": {
@@ -606,6 +699,7 @@ CHAINS = {
             "KyberSwap MetaAggregationRouterV2": KYBER_ROUTER_V2,
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["avalanche"],
+            "Curve Router NG": CURVE_ROUTER_NG["avalanche"],
         },
     },
 }
