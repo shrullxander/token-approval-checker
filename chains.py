@@ -184,6 +184,24 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     from memory held no code when probed on 2026-12-04; this
     one came from the velodrome-finance/contracts deployment
     addresses.)
+    Added 2026-12-19: SushiSwap Route Processor 5 and Socket
+    Gateway as spenders on all seven chains (same address on
+    every chain for both). Route Processor 5 is the router
+    SushiSwap swaps approve (explorer labels on Arbitrum /
+    Polygon / Base; deployed code verified on all seven —
+    15,779 bytes, bytecode identical, owner() the same address
+    on every chain). Socket Gateway is the Bungee/Socket
+    bridge-aggregator entry contract users approve when
+    bridging (the contract whose approvals the Jan 2024 route
+    exploit drained, so standing approvals to it are exactly
+    what this tool should surface; deployed code verified on
+    all seven — 24,305 bytes on every chain, bytecode hashes
+    differ per chain as constructor args are embedded, owner()
+    the same address on every chain). An Odos Router V2
+    candidate address (labelled on Arbitrum, 14,721 bytes
+    there) held no code on the other six chains, so Odos is
+    not listed until its per-chain deployments are verified
+    from a registry, not one chain's label.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -368,6 +386,24 @@ AERODROME_ROUTER = "0xcF77a3Ba9A5CA399B7c97c74d54e5b1Beb874E43"
 # (probed the same day). A presumed Velodrome Router address from
 # memory held no code when probed on 2026-12-04 and was not used.
 VELODROME_ROUTER = "0xa062aE8A9c5e11aaA026fc2670B0D65cCc8B2858"
+# SushiSwap Route Processor 5, same address on Ethereum / BSC /
+# Arbitrum / Polygon / Base / Optimism / Avalanche — the router
+# SushiSwap swaps approve (explorer-labelled "SushiSwap: Route
+# Processor 5" / "Sushi: Route Processor 5.0.0"). Deployed code
+# verified 2026-12-19 on all seven — 15,779 bytes, bytecode
+# identical, owner() 0x282607716d9b4fdd0b094d5864fac56313f5e665
+# on every chain.
+SUSHI_ROUTE_PROCESSOR_5 = "0xf2614A233c7C3e7f08b1F887Ba133a13f1eb2c55"
+# Socket Gateway, same address on Ethereum / BSC / Arbitrum /
+# Polygon / Base / Optimism / Avalanche — the Bungee/Socket
+# bridge-aggregator entry contract; bridging through Socket
+# approves the input token to the Gateway (its standing
+# approvals were drained by the Jan 2024 route exploit, which
+# is why it belongs in a curated approval list). Deployed code
+# verified 2026-12-19 on all seven — 24,305 bytes on every
+# chain (hashes differ, constructor args embedded), owner()
+# 0xb0bbff6311b7f245761a7846f3ce7b1b100c1836 on every chain.
+SOCKET_GATEWAY = "0x3a23F943181408EAC424116Af7b7790c94Cb97a5"
 
 CHAINS = {
     "ethereum": {
@@ -424,6 +460,8 @@ CHAINS = {
             "Curve Router NG": CURVE_ROUTER_NG["ethereum"],
             "Curve Router NG v1.1": CURVE_ROUTER_NG_V1_ETH,
             "Across SpokePool": ACROSS_SPOKE_POOL["ethereum"],
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "bsc": {
@@ -465,6 +503,8 @@ CHAINS = {
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["bsc"],
             "Curve Router NG": CURVE_ROUTER_NG["bsc"],
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "arbitrum": {
@@ -513,6 +553,8 @@ CHAINS = {
             "Morpho Blue": MORPHO_BLUE["arbitrum"],
             "Curve Router NG": CURVE_ROUTER_NG["arbitrum"],
             "Across SpokePool": ACROSS_SPOKE_POOL["arbitrum"],
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "polygon": {
@@ -560,6 +602,8 @@ CHAINS = {
             "Morpho Blue": MORPHO_BLUE["polygon"],
             "Curve Router NG": CURVE_ROUTER_NG["polygon"],
             "Across SpokePool": ACROSS_SPOKE_POOL["polygon"],
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "base": {
@@ -607,6 +651,8 @@ CHAINS = {
             "Curve Router NG": CURVE_ROUTER_NG["base"],
             "Across SpokePool": ACROSS_SPOKE_POOL["base"],
             "Aerodrome Router": AERODROME_ROUTER,
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "optimism": {
@@ -652,6 +698,8 @@ CHAINS = {
             "Curve Router NG": CURVE_ROUTER_NG["optimism"],
             "Across SpokePool": ACROSS_SPOKE_POOL["optimism"],
             "Velodrome V2 Router": VELODROME_ROUTER,
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
     "avalanche": {
@@ -700,6 +748,8 @@ CHAINS = {
             "Velora Augustus V6.2": VELORA_AUGUSTUS_V62,
             "Morpho Blue": MORPHO_BLUE["avalanche"],
             "Curve Router NG": CURVE_ROUTER_NG["avalanche"],
+            "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
+            "Socket Gateway": SOCKET_GATEWAY,
         },
     },
 }

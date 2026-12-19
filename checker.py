@@ -68,6 +68,14 @@ def encode_address_arg(address):
 def decode_uint256(data):
     if not data or data == "0x":
         return None
+    # A uint256 return is at most 32 bytes. A longer answer is a
+    # fallback/proxy returning something else (the same garbage
+    # allowance() answers the ERC-721 path guards against) —
+    # int() used to happily parse e.g. 64 bytes of 0xff into a
+    # value far above 2^256-1, which then reported as an
+    # UNLIMITED allowance. Treat it as unreadable instead.
+    if len(data) - 2 > 64:
+        return None
     try:
         return int(data, 16)
     except ValueError:
@@ -146,7 +154,8 @@ def amount_for_row(row):
 
 
 def build_json_payload(owner, chain_key, chain_id, start_block, latest,
-                       live, revoked_count, unreadable_count):
+                       live, revoked_count, unreadable_count,
+                       curated_unreadable_count=0):
     """Full JSON result payload (same shape whether or not any live
     approval was found)."""
     return {
@@ -173,6 +182,7 @@ def build_json_payload(owner, chain_key, chain_id, start_block, latest,
         ],
         "revoked_or_zero": revoked_count,
         "unreadable": unreadable_count,
+        "curated_unreadable": curated_unreadable_count,
     }
 
 
@@ -434,6 +444,54 @@ def fetch_operator_approval(rpc, token, operator, owner, known_name,
     }
 
 
+def curated_check(rpc, owner, cfg, pairs, workers):
+    """Allowance-check curated tokens x known spenders into `pairs`.
+
+    Returns (found, failed): pairs with a non-zero allowance are
+    added to `pairs` (block unknown), and `failed` counts pairs
+    whose allowance() call could not be read at all.
+
+    BUG fixed 2026-12-19: a failed allowance() call used to be
+    swallowed as value=None and counted exactly like a zero
+    allowance, so if the RPC died during the curated check the
+    tool printed "Curated check added 0 older approvals" and
+    could report a wallet clean on the word of a node that
+    never answered (verified with a mocked RPC raising RpcError
+    for every call: 0 found, no warning). Failures are now
+    counted and surfaced by the caller, like the unreadable
+    rows from the event scan.
+    """
+    jobs = []
+    for _name, token in cfg["tokens"]:
+        for _spender_name, spender in cfg["spenders"].items():
+            key = (token.lower(), spender.lower())
+            if key not in pairs:
+                jobs.append(key)
+    found = 0
+    failed = 0
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        def _allow(job):
+            token, spender = job
+            try:
+                data = rpc.eth_call(
+                    token, ALLOWANCE_SELECTOR
+                    + encode_address_arg(owner)
+                    + encode_address_arg(spender))
+            except RpcError:
+                return job, None, True
+            value = decode_uint256(data)
+            # A non-empty answer that is not a uint256 is as
+            # unreadable as a failed call, not a zero allowance.
+            return job, value, value is None and bool(data) and data != "0x"
+        for (token, spender), value, unreadable in pool.map(_allow, jobs):
+            if unreadable:
+                failed += 1
+            elif value:
+                pairs[(token, spender)] = None  # block unknown
+                found += 1
+    return found, failed
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="List ERC-20 token approvals (allowances) for an "
@@ -508,39 +566,29 @@ def main():
 
     # Method 2: current allowances of curated tokens to known spenders.
     # Catches older approvals that predate the scanned window.
+    curated_failed = 0
     if not args.skip_curated:
         print("Checking curated tokens against known spenders "
               f"({len(cfg['tokens'])} tokens x "
               f"{len(cfg['spenders'])} spenders)...")
-        jobs = []
-        for name, token in cfg["tokens"]:
-            for spender_name, spender in cfg["spenders"].items():
-                key = (token.lower(), spender.lower())
-                if key not in pairs:
-                    jobs.append((token.lower(), spender.lower()))
-        found = 0
-        with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            def _allow(job):
-                token, spender = job
-                try:
-                    data = rpc.eth_call(
-                        token, ALLOWANCE_SELECTOR
-                        + encode_address_arg(owner)
-                        + encode_address_arg(spender))
-                    value = decode_uint256(data)
-                except RpcError:
-                    value = None
-                return job, value
-            for (token, spender), value in pool.map(_allow, jobs):
-                if value:
-                    pairs[(token, spender)] = None  # block unknown
-                    found += 1
+        found, curated_failed = curated_check(
+            rpc, owner, cfg, pairs, args.workers)
         print(f"Curated check added {found} older approvals.")
+        if curated_failed:
+            print(f"WARNING: {curated_failed} curated allowance "
+                  "checks could not be read (RPC failure or "
+                  "non-uint256 answer) — older approvals to known "
+                  "spenders may be missing from this report. "
+                  "Retry, or pass --rpc for a healthier node.")
 
     if not pairs and not operators:
         print("\nNo non-zero approvals found. Either the wallet never "
               "approved any token, or every approval is older than the "
               "scanned window and outside the curated token list.")
+        if curated_failed:
+            print(f"NOTE: {curated_failed} curated checks were "
+                  "unreadable, so this is NOT a confirmed all-clear "
+                  "for older approvals to known spenders.")
         print("Increase --blocks, or pass --rpc for a node with a larger "
               "eth_getLogs range.")
         if args.json:
@@ -549,7 +597,7 @@ def main():
             # zero exit code. Always write the (empty) result.
             payload = build_json_payload(
                 owner, args.chain, cfg["chain_id"], start_block, latest,
-                [], 0, 0)
+                [], 0, 0, curated_failed)
             with open(args.json, "w", encoding="utf-8") as fh:
                 json.dump(payload, fh, indent=2)
             print(f"\nFull results written to {args.json}")
@@ -700,7 +748,7 @@ def main():
     if args.json:
         payload = build_json_payload(
             owner, args.chain, cfg["chain_id"], start_block, latest,
-            live, len(revoked), n_unreadable)
+            live, len(revoked), n_unreadable, curated_failed)
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, indent=2)
         print(f"\nFull results written to {args.json}")

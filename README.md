@@ -277,6 +277,34 @@ reports; it never revokes.
   only a truthy error is now treated as an error, and a
   non-dict error value or non-dict response is reported
   cleanly instead of crashing the parser.
+  SushiSwap Route Processor 5
+  (0xf2614A233c7C3e7f08b1F887Ba133a13f1eb2c55 — same address
+  on all seven chains, the router SushiSwap swaps approve;
+  deployed code verified on all seven, 15,779 bytes and
+  bytecode identical, `owner()` the same on every chain) and
+  Socket Gateway (0x3a23F943181408EAC424116Af7b7790c94Cb97a5
+  — same address on all seven chains, the Bungee/Socket
+  bridge-aggregator entry contract users approve when
+  bridging, whose standing approvals the Jan 2024 route
+  exploit drained; deployed code verified on all seven,
+  24,305 bytes each, `owner()` the same on every chain)
+  added 2026-12-19 as spenders on all seven chains. An Odos
+  Router V2 candidate labelled on Arbitrum held no code on
+  the other six chains and was not listed.
+  Curated coverage after this addition (tokens / spenders):
+  Ethereum 17/25, BSC 7/20, Arbitrum 11/23, Polygon 10/23,
+  Base 9/24, Optimism 8/23, Avalanche 9/18.
+  Fix 2026-12-19: a failed curated `allowance()` call was
+  swallowed as a zero allowance, so an RPC dying during the
+  curated check printed "added 0 older approvals" and could
+  report a wallet clean on the word of a node that never
+  answered; unreadable curated checks are now counted,
+  warned about (including on the no-approvals path, which no
+  longer reads as a confirmed all-clear), and reported as
+  `curated_unreadable` in JSON. The same fix rejects
+  `allowance()` answers longer than 32 bytes as unreadable
+  instead of parsing them into a value above `2^256-1` that
+  reported as UNLIMITED.
   Fix 2026-12-14: an `eth_getLogs` chunk answered with a null
   result (syncing node) was silently treated as "no approvals in
   this chunk", so a wallet could be reported clean on the word
