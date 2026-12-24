@@ -202,6 +202,17 @@ rate-limited and restrict eth_getLogs ranges, so each chain lists:
     there) held no code on the other six chains, so Odos is
     not listed until its per-chain deployments are verified
     from a registry, not one chain's label.
+    Added 2026-12-23: OpenOcean Exchange as a spender on all
+    seven chains (same address on every chain — the exchange
+    proxy OpenOcean's API docs return as the swap target users
+    approve; deployed code verified on all seven — 2,092
+    bytes, bytecode identical, on Ethereum/BSC/Arbitrum/
+    Polygon/Optimism/Avalanche, 2,161 bytes on Base; owner()
+    answering on each, the same owner on the six identical
+    deployments and a different one on Base). Odos Router V2's
+    Arbitrum-labelled address was re-probed the same day and
+    still holds code only on Arbitrum (14,721 bytes), so Odos
+    remains unlisted pending per-chain registry verification.
   - "spenders": well-known protocol contracts (name -> address), all
     verified to hold code on-chain 2026-12-02 (Base: 2026-12-03,
     Optimism: 2026-12-04, Avalanche: 2026-12-05).
@@ -404,6 +415,15 @@ SUSHI_ROUTE_PROCESSOR_5 = "0xf2614A233c7C3e7f08b1F887Ba133a13f1eb2c55"
 # chain (hashes differ, constructor args embedded), owner()
 # 0xb0bbff6311b7f245761a7846f3ce7b1b100c1836 on every chain.
 SOCKET_GATEWAY = "0x3a23F943181408EAC424116Af7b7790c94Cb97a5"
+# OpenOcean Exchange (proxy), same address on Ethereum / BSC /
+# Arbitrum / Polygon / Base / Optimism / Avalanche — the DEX
+# aggregator exchange contract OpenOcean's API docs return as
+# the swap target, so swapping through OpenOcean approves the
+# input token to it. Deployed code verified 2026-12-23 on all
+# seven — 2,092 bytes, bytecode identical, except Base at
+# 2,161 bytes; owner() answers on each (same owner on the six
+# identical deployments, a different owner on Base).
+OPENOCEAN_EXCHANGE = "0x6352a56caadC4F1E25CD6c75970Fa768A3304e64"
 
 CHAINS = {
     "ethereum": {
@@ -462,6 +482,7 @@ CHAINS = {
             "Across SpokePool": ACROSS_SPOKE_POOL["ethereum"],
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "bsc": {
@@ -505,6 +526,7 @@ CHAINS = {
             "Curve Router NG": CURVE_ROUTER_NG["bsc"],
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "arbitrum": {
@@ -555,6 +577,7 @@ CHAINS = {
             "Across SpokePool": ACROSS_SPOKE_POOL["arbitrum"],
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "polygon": {
@@ -604,6 +627,7 @@ CHAINS = {
             "Across SpokePool": ACROSS_SPOKE_POOL["polygon"],
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "base": {
@@ -653,6 +677,7 @@ CHAINS = {
             "Aerodrome Router": AERODROME_ROUTER,
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "optimism": {
@@ -700,6 +725,7 @@ CHAINS = {
             "Velodrome V2 Router": VELODROME_ROUTER,
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
     "avalanche": {
@@ -750,6 +776,7 @@ CHAINS = {
             "Curve Router NG": CURVE_ROUTER_NG["avalanche"],
             "SushiSwap Route Processor 5": SUSHI_ROUTE_PROCESSOR_5,
             "Socket Gateway": SOCKET_GATEWAY,
+            "OpenOcean Exchange": OPENOCEAN_EXCHANGE,
         },
     },
 }

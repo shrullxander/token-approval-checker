@@ -305,6 +305,28 @@ reports; it never revokes.
   `allowance()` answers longer than 32 bytes as unreadable
   instead of parsing them into a value above `2^256-1` that
   reported as UNLIMITED.
+  OpenOcean Exchange
+  (0x6352a56caadC4F1E25CD6c75970Fa768A3304e64 — same address
+  on all seven chains, the exchange proxy OpenOcean's API
+  docs return as the swap target users approve; deployed code
+  verified on all seven, 2,092 bytes and bytecode identical
+  except Base at 2,161 bytes, `owner()` answering on each)
+  added 2026-12-23 as a spender on all seven chains. Odos
+  Router V2's Arbitrum-labelled address was re-probed the
+  same day and still holds code only on Arbitrum (14,721
+  bytes), so Odos remains unlisted pending per-chain registry
+  verification.
+  Curated coverage after this addition (tokens / spenders):
+  Ethereum 17/26, BSC 7/21, Arbitrum 11/24, Polygon 10/24,
+  Base 9/25, Optimism 8/24, Avalanche 9/19.
+  Fix 2026-12-23: a curated `allowance()` call answered with
+  a null result (syncing node) or `"0x"` (no return data) was
+  counted exactly like a real zero allowance, so a node that
+  never really answered could still produce a clean curated
+  report; any answer that is not a uint256 now counts as
+  unreadable (a real zero returns a full 32-byte word).
+  Regression tests in `test_checker.py` (mocked RPC, no
+  network).
   Fix 2026-12-14: an `eth_getLogs` chunk answered with a null
   result (syncing node) was silently treated as "no approvals in
   this chunk", so a wallet could be reported clean on the word

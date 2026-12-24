@@ -480,9 +480,16 @@ def curated_check(rpc, owner, cfg, pairs, workers):
             except RpcError:
                 return job, None, True
             value = decode_uint256(data)
-            # A non-empty answer that is not a uint256 is as
-            # unreadable as a failed call, not a zero allowance.
-            return job, value, value is None and bool(data) and data != "0x"
+            # Any answer that is not a uint256 is as unreadable as
+            # a failed call, not a zero allowance. BUG fixed
+            # 2026-12-23: a null result (syncing node) or "0x"
+            # (no return data) was exempted here, so it counted
+            # exactly like a real zero allowance (verified with a
+            # mocked RPC returning None / "0x": 0 found, 0 failed)
+            # — the same false all-clear the 2026-12-19 fix closed
+            # for raised errors. A real zero allowance returns a
+            # full 32-byte word and decodes to 0, not None.
+            return job, value, value is None
         for (token, spender), value, unreadable in pool.map(_allow, jobs):
             if unreadable:
                 failed += 1
